@@ -32,7 +32,7 @@ export class PdfJsWrapperFactory {
       linkService: this.linkService,
       findController: pdfFindController,
       eventBus: this.eventBus,
-      imageResourcesPath: '/assets/images/',
+      imageResourcesPath: '/assets/pdfjs/images/',
     });
 
     this.linkService.setViewer(pdfViewer);
