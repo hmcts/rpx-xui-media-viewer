@@ -62,6 +62,17 @@ The retired compatibility route is:
 
 The hash routes must be opened in a browser; they are not server-side paths.
 
+GOV.UK fonts are included from the installed govuk-frontend dependency during
+packaging. The demo serves them at /assets/fonts/. Consuming applications should
+map node_modules/@hmcts/media-viewer/assets to /assets in angular.json, preserving
+the directory structure.
+
+The package command compiles the consumer Sass imports and checks that every
+referenced font, including WOFF fallbacks, exists and is nonempty in package.tgz.
+Repeat the check on an existing package with:
+
+    yarn test:package-assets
+
 
 Run locally against AAT
 -----------------------
