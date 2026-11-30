@@ -157,6 +157,16 @@ Create a local package installation for inspection:
 The published package is @hmcts/media-viewer. Review the generated dist/
 contents before publishing.
 
+Media Viewer icons use /assets/images/, while PDF.js textures, the search
+spinner and annotation icons use /assets/pdfjs/images/. Consumers should map
+node_modules/@hmcts/media-viewer/assets to /assets while preserving its directory
+structure; no additional copies or path rewrites are required.
+
+The package command checks image references against the generated package.tgz
+archive. Repeat the check on an existing package with:
+
+    yarn test:package-assets
+
 
 Unit tests and linting
 ----------------------
