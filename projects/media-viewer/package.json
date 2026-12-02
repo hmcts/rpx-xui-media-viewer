@@ -1,6 +1,6 @@
 {
   "name": "@hmcts/media-viewer",
-  "version": "4.2.50.0-innerhtml-security-update",
+  "version": "4.2.50-innerhtml-security-update-1",
   "description": "Media Viewer",
   "keywords": [
     "Angular",
