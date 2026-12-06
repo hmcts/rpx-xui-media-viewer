@@ -229,6 +229,12 @@ The Playwright wrappers write Odhín, JUnit, screenshots, traces and Perfetto
 evidence below functional-output/tests/. Treat reports as potentially sensitive
 and do not commit them.
 
+CI analytics evidence: playwright_tests/common/analytics publishes the phase
+annotation, service-failure attachments, ci-evidence/test-ledger.ndjson (every
+test attempt, passes included) and build-summary.json for the CI failure
+analytics harness. It is additive and fail-open; see
+playwright_tests/common/analytics/README.md.
+
 Set PLAYWRIGHT_SKIP_INSTALL=true when the required browser has already been
 installed. Set FUNCTIONAL_TESTS_WORKERS to an intentional value between 1 and
 64 when changing local test capacity.

@@ -65,7 +65,7 @@
     "lint:api": "ng lint --lint-file-patterns 'api/**/*.ts'",
     "lint:api:fix": "ng lint --fix --lint-file-patterns 'api/**/*.ts'",
     "lint:playwright": "eslint playwright.config.ts 'playwright_tests/**/*.ts' --no-error-on-unmatched-pattern && tsc --noEmit -p playwright_tests/tsconfig.json",
-    "lint:playwright-reporting": "node --check scripts/ensure-odhin-report.js && node --check playwright_tests/common/reporters/odhin-adaptive.reporter.cjs && node --check playwright_tests/common/reporters/odhin-progress.reporter.cjs && node --check playwright_tests/common/reporters/odhin-report-enhancer.cjs && node --test test/unit/*.test.js",
+    "lint:playwright-reporting": "node --check scripts/ensure-odhin-report.js && node --check playwright_tests/common/reporters/test-ledger.reporter.cjs && node --check playwright_tests/common/analytics/testLedger.cjs && node --check playwright_tests/common/analytics/buildSummary.cjs && node --check scripts/write-build-summary.cjs && node --check playwright_tests/common/reporters/odhin-adaptive.reporter.cjs && node --check playwright_tests/common/reporters/odhin-progress.reporter.cjs && node --check playwright_tests/common/reporters/odhin-report-enhancer.cjs && node --test test/unit/*.test.js",
     "lint:ng": "ng lint",
     "lint:src": "ng lint",
     "lint:src:fix": "ng lint --fix",
