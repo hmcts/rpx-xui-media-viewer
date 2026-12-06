@@ -103,6 +103,38 @@ def hasPlaywrightJUnit = { String outputRoot ->
   ) == 0
 }
 
+// CI failure intelligence reads build-summary.json (schema xui-ci-build-summary/v1) at the artifact root to learn which
+// suite reports this build was expected to produce, including suites that never ran. Written after each published suite,
+// so the last write wins. Non-blocking; no secrets in it. scripts/write-build-summary.cjs allow-lists and validates every
+// field and always exits 0.
+def writeBuildSummary = { String outputRoot ->
+  try {
+    def targetEnvironment = outputRoot.endsWith('/aat') ? 'aat' : (outputRoot.endsWith('/preview') ? 'preview' : null)
+    if (targetEnvironment == null) {
+      return
+    }
+    def roots = targetEnvironment == 'aat' ?
+      [smoke: playwrightAatSmokeOutputRoot, functional: playwrightAatFunctionalOutputRoot, support: playwrightAatSupportOutputRoot, crossbrowser: playwrightAatCrossbrowserOutputRoot] :
+      [smoke: playwrightPreviewSmokeOutputRoot, functional: playwrightPreviewFunctionalOutputRoot, support: playwrightPreviewSupportOutputRoot, crossbrowser: playwrightPreviewCrossbrowserOutputRoot]
+    def suites = roots.collect { name, root -> [suite: "${targetEnvironment}-${name}", evidence: "${root}/odhin-report/ci-evidence/playwright.json"] }
+    def lane = (env.BRANCH_NAME ?: '').startsWith('PR-') ? 'pr' : 'master'
+    def stages = [[name: "Playwright tests (${targetEnvironment})", result: currentBuild.currentResult ?: 'SUCCESS']]
+    withEnv([
+      "BUILD_SUMMARY_LANE=${lane}",
+      "BUILD_SUMMARY_SUITES=${groovy.json.JsonOutput.toJson(suites)}",
+      "BUILD_SUMMARY_STAGES=${groovy.json.JsonOutput.toJson(stages)}"
+    ]) {
+      steps.sh 'node scripts/write-build-summary.cjs'
+    }
+    steps.archiveArtifacts allowEmptyArchive: false, artifacts: 'build-summary.json'
+  } catch (Exception e) {
+    if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
+      throw e
+    }
+    echo "[build-summary] Non-blocking: could not write build-summary.json: ${e.getClass().getName()}: ${e.getMessage()}"
+  }
+}
+
 def publishPlaywrightReport = { String outputRoot, String reportName, String reportFile, boolean requireJUnit = true, boolean skipMarkingBuildUnstable = false ->
   steps.sh(
     "node scripts/ensure-odhin-report.js --report-dir '${outputRoot}/odhin-report' --report-file '${reportFile}' --suite-name '${reportName}' --test-output-dir '${outputRoot}/test-results'"
@@ -121,6 +153,7 @@ def publishPlaywrightReport = { String outputRoot, String reportName, String rep
     artifacts: "${outputRoot}/**",
     excludes: '**/test-results/**/trace.zip,**/test-results/**/*.png,**/test-results/**/*.jpg,**/test-results/**/*.jpeg'
   )
+  writeBuildSummary(outputRoot)
   if (hasPlaywrightJUnit(outputRoot)) {
     publishPlaywrightJUnit("${outputRoot}/**/*junit.xml", skipMarkingBuildUnstable)
   } else if (requireJUnit) {
