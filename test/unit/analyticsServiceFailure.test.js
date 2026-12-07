@@ -7,9 +7,7 @@ const { test } = require('node:test');
 const {
   attachServiceFailure,
   buildServiceFailureRecord,
-  flushPendingServiceFailures,
-  listenForBrowserServiceFailures,
-  recordServiceFailure,
+  observeServiceRequest,
   redactUrlPath,
   serviceForPath,
 } = require('../../playwright_tests/common/analytics/serviceFailure');
@@ -77,49 +75,30 @@ test('caps attachments per test, never throws and does not duplicate', async () 
   assert.equal(await attachServiceFailure(single, { url: '/documents/x?y=1', method: 'GET', status: 502 }), false);
 });
 
-test('queues records raised outside a test and flushes them to the next one', async () => {
-  const original = process.stderr.write.bind(process.stderr);
-  process.stderr.write = () => true;
-  try {
-    recordServiceFailure({ url: 'https://h.example/documents/x', method: 'GET', status: 503, durationMs: 12 });
-  } finally {
-    process.stderr.write = original;
-  }
+test('records a fixed route and elapsed time for a failed HTTP response', async () => {
   const info = fakeInfo();
-  await flushPendingServiceFailures(info);
-  assert.deepEqual(info.list(), [
-    { service: 'dm-store', method: 'GET', url_path: '/documents/x', status: 503, duration_ms: 12 },
-  ]);
-  await flushPendingServiceFailures(info);
+  const response = { ok: () => false, status: () => 503, url: () => { throw new Error('Private response URL'); } };
+  const operation = { url: '/caseworkers/:id/cases', method: 'POST', service: 'ccd-data-store' };
+  const observed = await observeServiceRequest(operation, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return response;
+  }, info);
+  assert.equal(observed, response);
   assert.equal(info.list().length, 1);
+  const [failure] = info.list();
+  assert.equal(failure.url_path, operation.url);
+  assert.equal(failure.status, 503);
+  assert.ok(failure.duration_ms > 0);
 });
 
-test('browser listener records >=400 and slow responses only, deduplicated', async () => {
-  const handlers = new Map();
-  const page = { on: (event, handler) => handlers.set(event, handler) };
-  let clock = 0;
-  const listener = listenForBrowserServiceFailures(page, { now: () => clock });
-  const call = (url, status, elapsed) => {
-    const request = { method: () => 'GET' };
-    clock = 1000;
-    handlers.get('request')(request);
-    clock = 1000 + elapsed;
-    handlers.get('response')({ status: () => status, url: () => url, request: () => request });
-  };
-  call('https://h.example/documents/ok?x=1', 200, 100);
-  call('https://h.example/documents/slow?x=1', 200, 3500);
-  call('https://h.example/em-anno/annotations?token=secret', 500, 40);
-  call('https://h.example/em-anno/annotations?token=other', 500, 40);
-  handlers.get('response')({
-    status: () => {
-      throw new Error('boom');
-    },
-  });
+test('records status zero without replacing the transport error and ignores success', async () => {
   const info = fakeInfo();
-  await listener.flush(info);
-  assert.deepEqual(
-    info.list().map((record) => `${record.service} ${record.url_path} ${record.status}`),
-    ['dm-store /documents/slow 200', 'em-annotation-api /em-anno/annotations 500']
-  );
-  assert.ok(!JSON.stringify(info.list()).includes('secret'));
+  const operation = { url: '/loginUser', method: 'POST', service: 'idam' };
+  const original = new Error('Synthetic timeout containing a private value');
+  await assert.rejects(observeServiceRequest(operation, () => Promise.reject(original), info), (error) => error === original);
+  const response = { ok: () => true };
+  assert.equal(await observeServiceRequest(operation, () => Promise.resolve(response), info), response);
+  assert.equal(info.list().length, 1);
+  assert.equal(info.list()[0].status, 0);
+  assert.doesNotMatch(JSON.stringify(info.list()), /private value/);
 });

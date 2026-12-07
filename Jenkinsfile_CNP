@@ -103,22 +103,18 @@ def hasPlaywrightJUnit = { String outputRoot ->
   ) == 0
 }
 
-// CI failure intelligence reads build-summary.json (schema xui-ci-build-summary/v1) at the artifact root to learn which
-// suite reports this build was expected to produce, including suites that never ran. Written after each published suite,
-// so the last write wins. Non-blocking; no secrets in it. scripts/write-build-summary.cjs allow-lists and validates every
-// field and always exits 0.
-def writeBuildSummary = { String outputRoot ->
+// The pipeline library cleans the workspace before its onFailure callback. Seed the suite inventory at checkout.
+def writeBuildSummary = { String targetEnvironment, String result = null ->
   try {
-    def targetEnvironment = outputRoot.endsWith('/aat') ? 'aat' : (outputRoot.endsWith('/preview') ? 'preview' : null)
-    if (targetEnvironment == null) {
+    if (!fileExists('scripts/write-build-summary.cjs')) {
       return
     }
     def roots = targetEnvironment == 'aat' ?
       [smoke: playwrightAatSmokeOutputRoot, functional: playwrightAatFunctionalOutputRoot, support: playwrightAatSupportOutputRoot, crossbrowser: playwrightAatCrossbrowserOutputRoot] :
       [smoke: playwrightPreviewSmokeOutputRoot, functional: playwrightPreviewFunctionalOutputRoot, support: playwrightPreviewSupportOutputRoot, crossbrowser: playwrightPreviewCrossbrowserOutputRoot]
     def suites = roots.collect { name, root -> [suite: "${targetEnvironment}-${name}", evidence: "${root}/odhin-report/ci-evidence/playwright.json"] }
-    def lane = (env.BRANCH_NAME ?: '').startsWith('PR-') ? 'pr' : 'master'
-    def stages = [[name: "Playwright tests (${targetEnvironment})", result: currentBuild.currentResult ?: 'SUCCESS']]
+    def lane = targetEnvironment == 'preview' ? 'pr' : 'master'
+    def stages = result ? [[name: "Playwright tests (${targetEnvironment})", result: result]] : []
     withEnv([
       "BUILD_SUMMARY_LANE=${lane}",
       "BUILD_SUMMARY_SUITES=${groovy.json.JsonOutput.toJson(suites)}",
@@ -153,7 +149,6 @@ def publishPlaywrightReport = { String outputRoot, String reportName, String rep
     artifacts: "${outputRoot}/**",
     excludes: '**/test-results/**/trace.zip,**/test-results/**/*.png,**/test-results/**/*.jpg,**/test-results/**/*.jpeg'
   )
-  writeBuildSummary(outputRoot)
   if (hasPlaywrightJUnit(outputRoot)) {
     publishPlaywrightJUnit("${outputRoot}/**/*junit.xml", skipMarkingBuildUnstable)
   } else if (requireJUnit) {
@@ -297,6 +292,12 @@ withPipeline(type, product, component) {
   disableLegacyDeployment()
 
   afterSuccess('checkout') {
+      def branch = env.BRANCH_NAME ?: ''
+      if (env.CHANGE_ID || branch.startsWith('PR-')) {
+        writeBuildSummary('preview')
+      } else if (branch == 'master') {
+        writeBuildSummary('aat')
+      }
       env.PUPPETEER_CACHE_DIR = "${env.WORKSPACE}/.cache/puppeteer"
       env.PUPPETEER_SKIP_DOWNLOAD = 'true'
       env.PLAYWRIGHT_BROWSERS_PATH = "${env.WORKSPACE}/.cache/ms-playwright"
@@ -328,6 +329,7 @@ withPipeline(type, product, component) {
 
   afterAlways('smoketest:preview') {
     publishPlaywrightReport(playwrightPreviewSmokeOutputRoot, 'PREVIEW Playwright Smoke Test', playwrightSmokeOdhinReportFile, false)
+    writeBuildSummary('preview', currentBuild.currentResult == 'FAILURE' ? 'FAILURE' : null)
   }
 
   before('functionalTest:preview') {
@@ -336,6 +338,7 @@ withPipeline(type, product, component) {
 
   afterAlways('functionalTest:preview') {
     publishPlaywrightReport(playwrightPreviewFunctionalOutputRoot, 'PREVIEW Playwright Functional Test', playwrightFunctionalOdhinReportFile)
+    writeBuildSummary('preview', currentBuild.currentResult)
   }
 
   afterSuccess('smoketest:preview') {
@@ -369,6 +372,7 @@ withPipeline(type, product, component) {
 
   afterAlways('smoketest:aat') {
     publishPlaywrightReport(playwrightAatSmokeOutputRoot, 'AAT Playwright Smoke Test', playwrightSmokeOdhinReportFile, false)
+    writeBuildSummary('aat', currentBuild.currentResult == 'FAILURE' ? 'FAILURE' : null)
   }
 
   before('functionalTest:aat') {
@@ -377,6 +381,7 @@ withPipeline(type, product, component) {
 
   afterAlways('functionalTest:aat') {
     publishPlaywrightReport(playwrightAatFunctionalOutputRoot, 'AAT Playwright Functional Test', playwrightFunctionalOdhinReportFile)
+    writeBuildSummary('aat', currentBuild.currentResult)
   }
 
   afterSuccess('smoketest:aat') {

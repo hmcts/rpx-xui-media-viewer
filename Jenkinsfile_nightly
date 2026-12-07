@@ -65,12 +65,12 @@ def hasPlaywrightJUnit = { String outputRoot ->
   ) == 0
 }
 
-// CI failure intelligence reads build-summary.json (schema xui-ci-build-summary/v1) at the artifact root to learn which
-// suite reports this build was expected to produce, including suites that never ran. Written after each published suite,
-// so the last write wins. Non-blocking; no secrets in it. scripts/write-build-summary.cjs allow-lists and validates every
-// field and always exits 0.
+// Retain the planned suite inventory even when the nightly viewer stops before browser tests.
 def writeBuildSummary = {
   try {
+    if (!fileExists('scripts/write-build-summary.cjs')) {
+      return
+    }
     def suites = [
       [suite: 'nightly-smoke', evidence: "${playwrightSmokeOutputRoot}/odhin-report/ci-evidence/playwright.json"],
       [suite: 'nightly-support', evidence: "${playwrightSupportOutputRoot}/odhin-report/ci-evidence/playwright.json"],
@@ -111,7 +111,6 @@ def publishPlaywrightReport = { String outputRoot, String reportName, String rep
     artifacts: "${outputRoot}/**",
     excludes: '**/test-results/**/trace.zip,**/test-results/**/*.png,**/test-results/**/*.jpg,**/test-results/**/*.jpeg'
   )
-  writeBuildSummary()
   if (hasPlaywrightJUnit(outputRoot)) {
     publishPlaywrightJUnit("${outputRoot}/**/*junit.xml", skipMarkingBuildUnstable)
   } else if (requireJUnit) {
@@ -228,6 +227,10 @@ withNightlyPipeline(type, product, component) {
 
   disableLegacyDeployment()
   enableSlackNotifications(channel)
+
+  onFailure {
+    writeBuildSummary()
+  }
 
   afterSuccess('checkout') {
     env.PUPPETEER_CACHE_DIR = "${env.WORKSPACE}/.cache/puppeteer"
@@ -368,6 +371,7 @@ withNightlyPipeline(type, product, component) {
     stage('Playwright Cross-browser Smoke Test') {
       runPlaywrightCrossbrowserTests(playwrightCrossbrowserOutputRoot, 'Nightly Playwright Cross-browser Smoke Test')
     }
+    writeBuildSummary()
   }
 
 }

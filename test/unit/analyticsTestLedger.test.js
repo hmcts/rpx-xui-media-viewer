@@ -49,7 +49,6 @@ test('line carries the required fields for a pass, including phase', () => {
       status: 'passed',
       duration_ms: 13,
       file: path.join('playwright_tests', 'functional', 'spec.ts'),
-      outcome: 'expected',
       phase: 'test',
     }
   );
@@ -58,13 +57,19 @@ test('line carries the required fields for a pass, including phase', () => {
 
 test('records the last phase, a stable error code, and drops conflicting phases', () => {
   const failed = buildLedgerLine(
-    fakeTest({ annotations: [{ type: 'phase', description: 'setup' }] }),
-    fakeResult({ status: 'failed', retry: 1, error: { message: 'Error: [CCD_IDENTITY_PREFLIGHT_DENIED] denied' } }),
+    fakeTest({ annotations: [{ type: 'phase', description: 'auth' }] }),
+    fakeResult({
+      annotations: [{ type: 'phase', description: 'setup' }],
+      status: 'failed',
+      retry: 1,
+      error: { message: 'Error: [CCD_IDENTITY_PREFLIGHT_DENIED] denied' },
+    }),
     { rootDir: '/repo' }
   );
   assert.equal(failed.phase, 'setup');
   assert.equal(failed.error_code, 'CCD_IDENTITY_PREFLIGHT_DENIED');
   assert.equal(failed.retry, 1);
+  assert.equal(Object.hasOwn(failed, 'outcome'), false);
   assert.equal(
     phaseOf([
       { type: 'phase', description: 'auth' },
@@ -74,6 +79,7 @@ test('records the last phase, a stable error code, and drops conflicting phases'
   );
   assert.equal(errorCodeOf({ error: { message: 'API_STATUS_UNEXPECTED actual=502 x' } }), 'API_STATUS_UNEXPECTED');
   assert.equal(errorCodeOf({ error: { message: 'plain failure' } }), undefined);
+  assert.equal(errorCodeOf({ error: { message: `[API_${'A'.repeat(65)}] failed` } }), undefined);
 });
 
 test('resolves the ledger beside playwright.json', () => {
@@ -88,17 +94,17 @@ test('writer bounds the file and marks truncation', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-'));
   const file = path.join(dir, 'l.ndjson');
   const writer = new BoundedNdjsonWriter(file, 120);
-  for (let index = 0; index < 20; index += 1) {
-    writer.write({ v: 1, index, pad: 'xxxxxxxxxx' });
-  }
+  assert.equal(writer.write({ index: 0 }), true);
+  assert.equal(writer.write({ text: 'é'.repeat(40) }), false);
+  assert.equal(writer.write({ index: 2 }), false);
   writer.close();
   const lines = fs
     .readFileSync(file, 'utf8')
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line));
-  assert.equal(lines[lines.length - 1].truncated, true);
-  assert.ok(fs.statSync(file).size < 300);
+  assert.deepEqual(lines, [{ index: 0 }, { v: 1, truncated: true, dropped: 2 }]);
+  assert.ok(fs.statSync(file).size <= 120);
 });
 
 test('reporter writes one line per attempt and never throws on bad input', () => {
@@ -122,4 +128,15 @@ test('reporter writes one line per attempt and never throws on bad input', () =>
   const second = JSON.parse(lines[1]);
   assert.equal(second.status, 'failed');
   assert.equal(second.retry, 1);
+});
+
+
+test('discovery without attempts leaves a previous ledger intact', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-discovery-'));
+  const file = path.join(dir, 'test-ledger.ndjson');
+  fs.writeFileSync(file, 'previous run');
+  const reporter = new TestLedgerReporter({ outputFile: file });
+  reporter.onBegin({ rootDir: '/repo' });
+  reporter.onEnd();
+  assert.equal(fs.readFileSync(file, 'utf8'), 'previous run');
 });

@@ -17,6 +17,7 @@ export interface SearchOperation {
   reset: boolean;
 }
 export interface SearchResultsCount {
+  searchTerm?: string;
   current: number;
   total: number;
   isPrevious: boolean;

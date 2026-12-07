@@ -1,4 +1,4 @@
-/* global module, process, require */
+/* global Buffer, module, process, require */
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Test ledger (analytics proposal P0): one compact NDJSON line per test attempt, passes and skips included, so the
 // harness has a per-test denominator. Pure helpers live here; reporters/test-ledger.reporter.cjs wires them to Playwright.
@@ -7,6 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const LEDGER_VERSION = 1;
+const truncationLine = (dropped) => `${JSON.stringify({ v: LEDGER_VERSION, truncated: true, dropped })}\n`;
+const TRUNCATION_BYTES = Buffer.byteLength(truncationLine(Number.MAX_SAFE_INTEGER));
 const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
 const DEFAULT_REPOSITORY = 'rpx-xui-media-viewer';
 const PHASES = new Set(['auth', 'setup', 'test', 'teardown', 'runner']);
@@ -37,14 +39,15 @@ function errorCodeOf(result) {
   const message = String(result?.error?.message ?? '')
     .replace(ANSI, '')
     .trimStart();
-  return message.match(ERROR_CODE)?.[1] ?? message.match(BARE_ERROR_CODE)?.[1];
+  const code = message.match(ERROR_CODE)?.[1] ?? message.match(BARE_ERROR_CODE)?.[1];
+  return code && /^[A-Z][A-Z0-9_]{2,63}$/.test(code) ? code : undefined;
 }
 
 function buildLedgerLine(test, result, { repository = DEFAULT_REPOSITORY, rootDir = process.cwd() } = {}) {
   const projectName = test.parent?.project?.()?.name ?? '';
   const file = path.relative(rootDir, test.location?.file ?? '') || String(test.location?.file ?? '');
   const titlePath = typeof test.titlePath === 'function' ? test.titlePath().filter(Boolean) : [test.title];
-  const phase = phaseOf(test.annotations);
+  const phase = phaseOf(result.annotations ?? test.annotations);
   const code = result.status === 'passed' || result.status === 'skipped' ? undefined : errorCodeOf(result);
   return {
     v: LEDGER_VERSION,
@@ -55,7 +58,6 @@ function buildLedgerLine(test, result, { repository = DEFAULT_REPOSITORY, rootDi
     status: result.status,
     duration_ms: Math.max(0, Math.round(result.duration ?? 0)),
     file,
-    ...(typeof test.outcome === 'function' ? { outcome: test.outcome() } : {}),
     ...(code ? { error_code: code } : {}),
     ...(phase ? { phase } : {}),
   };
@@ -89,12 +91,13 @@ class BoundedNdjsonWriter {
     if (this.failed) return false;
     try {
       const line = `${JSON.stringify(record)}\n`;
-      if (this.bytes + line.length > this.maxBytes) {
+      const size = Buffer.byteLength(line);
+      if (this.dropped > 0 || this.bytes + size + TRUNCATION_BYTES > this.maxBytes) {
         this.dropped += 1;
         return false;
       }
       fs.appendFileSync(this.file, line);
-      this.bytes += line.length;
+      this.bytes += size;
       return true;
     } catch {
       this.failed = true;
@@ -105,7 +108,8 @@ class BoundedNdjsonWriter {
   close() {
     if (this.failed || this.dropped === 0) return;
     try {
-      fs.appendFileSync(this.file, `${JSON.stringify({ v: LEDGER_VERSION, truncated: true, dropped: this.dropped })}\n`);
+      const line = truncationLine(this.dropped);
+      if (this.bytes + Buffer.byteLength(line) <= this.maxBytes) fs.appendFileSync(this.file, line);
     } catch {
       // fail-open
     }

@@ -17,22 +17,21 @@ class TestLedgerReporter {
   }
 
   onBegin(config) {
-    try {
-      if (!this.enabled) return;
-      this.rootDir = config?.rootDir ?? this.rootDir;
-      const maxBytes = Number.parseInt(process.env.PW_TEST_LEDGER_MAX_BYTES ?? '', 10);
-      this.writer = new BoundedNdjsonWriter(
-        resolveLedgerPath(process.env, this.options),
-        this.options.maxBytes ?? (Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : DEFAULT_MAX_BYTES)
-      );
-    } catch {
-      this.writer = undefined;
-    }
+    this.rootDir = config?.rootDir ?? this.rootDir;
   }
 
   onTestEnd(test, result) {
     try {
-      this.writer?.write(buildLedgerLine(test, result, { repository: this.options.repository, rootDir: this.rootDir }));
+      if (!this.enabled) return;
+      const line = buildLedgerLine(test, result, { repository: this.options.repository, rootDir: this.rootDir });
+      if (!this.writer) {
+        const maxBytes = Number.parseInt(process.env.PW_TEST_LEDGER_MAX_BYTES ?? '', 10);
+        this.writer = new BoundedNdjsonWriter(
+          resolveLedgerPath(process.env, this.options),
+          this.options.maxBytes ?? (Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : DEFAULT_MAX_BYTES)
+        );
+      }
+      this.writer.write(line);
     } catch {
       // never fail a run
     }

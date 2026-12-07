@@ -54,13 +54,14 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
 
   private subscription: Subscription;
   private documentId: string;
+  private searchedText: string;
   public advancedSearchVisible = false;
 
   public ngOnInit(): void {
     this.subscription = this.toolbarEvents.redactionSerachSubject.subscribe((results: RedactionSearch) => this.redactAllSearched(results));
     this.subscription.add(this.store.pipe(select(fromDocument.getDocumentId)).subscribe(docId => {
       if (this.documentId !== docId) {
-        this.bulkRedactionSaveFailed = false;
+        this.invalidateSearch();
       }
       this.documentId = docId;
     }));
@@ -74,7 +75,9 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
     );
     this.subscription.add(this.toolbarEvents.openRedactionSearch.subscribe((searchMode: SearchMode) => {
       if (searchMode) {
-        this.bulkRedactionSaveFailed = false;
+        if (!searchMode.isOpen || this.searchType !== searchMode.modeType) {
+          this.invalidateSearch();
+        }
         this.openSearchModal = searchMode.isOpen;
         this.searchType = searchMode.modeType;
         this.modeText();
@@ -90,6 +93,7 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.invalidateSearch();
     this.subscription.unsubscribe();
   }
 
@@ -109,6 +113,7 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
       this.toolbarEvents.redactAllInProgressSubject.next(true);
     }
     if (reset) {
+      this.searchedText = this.searchText;
       this.redactElements = [];
     }
     this.toolbarEvents.search({
@@ -164,15 +169,30 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
   }
 
   onSearchTextChange(value: string): void {
+    if (this.redactAllInProgress || this.searchText === value) return;
     this.searchText = value;
-    if (!value?.trim()) {
-      this.resultCount = 0;
-      this.resultsText = '';
+    this.invalidateSearch();
+  }
+
+  private invalidateSearch(): void {
+    this.searchedText = undefined;
+    this.resultCount = 0;
+    this.resultsText = '';
+    this.redactElements = [];
+    this.bulkRedactionSaveFailed = false;
+    if (this.redactAll) {
+      this.redactAll = false;
+      this.redactAllText = null;
+      this.toolbarEvents.redactAllInProgressSubject.next(false);
     }
   }
 
+  private isCurrentSearch(searchTerm: string): boolean {
+    return this.searchedText !== undefined && searchTerm === this.searchedText;
+  }
 
   private setSearchResultsCount(results: SearchResultsCount): void {
+    if (!this.isCurrentSearch(results.searchTerm)) return;
     this.resultCount = results.total;
     this.resultsText = this.resultCount > 0
       ? `${results.total} results founds`
@@ -180,12 +200,16 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
   }
 
   private redactAllSearched(results: RedactionSearch): void {
-    const $this = this;
+    if (!this.isCurrentSearch(results.searchTerm)) return;
     const intervalId = setInterval(() => {
+      if (!this.isCurrentSearch(results.searchTerm)) {
+        clearInterval(intervalId);
+        return;
+      }
       const highlightElement = document.getElementsByClassName('highlight selected');
       if (highlightElement && highlightElement.length > 0) {
         clearInterval(intervalId);
-        $this.redactAllSearchedTick(results);
+        this.redactAllSearchedTick(results);
       }
     }, 100);
   }
@@ -235,7 +259,7 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
   }
 
   public onEnterKeyPress(e: KeyboardEvent): void {
-    this.search();
+    if (!this.redactAllInProgress) this.search();
   }
 
   public toggleSearchBar() {
