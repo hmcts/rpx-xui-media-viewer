@@ -65,6 +65,34 @@ def hasPlaywrightJUnit = { String outputRoot ->
   ) == 0
 }
 
+// Retain the planned suite inventory even when the nightly viewer stops before browser tests.
+def writeBuildSummary = {
+  try {
+    if (!fileExists('scripts/write-build-summary.cjs')) {
+      return
+    }
+    def suiteRoots = [
+      "nightly-smoke=${playwrightSmokeOutputRoot}",
+      "nightly-support=${playwrightSupportOutputRoot}",
+      "nightly-crossbrowser=${playwrightCrossbrowserOutputRoot}"
+    ].join('\n')
+    withEnv([
+      'BUILD_SUMMARY_LANE=nightly',
+      "BUILD_SUMMARY_SUITE_ROOTS=${suiteRoots}",
+      'BUILD_SUMMARY_STAGE_NAME=Nightly Playwright tests',
+      "BUILD_SUMMARY_STAGE_RESULT=${currentBuild.currentResult ?: 'SUCCESS'}"
+    ]) {
+      steps.sh 'node scripts/write-build-summary.cjs'
+    }
+    steps.archiveArtifacts allowEmptyArchive: false, artifacts: 'build-summary.json'
+  } catch (Exception e) {
+    if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
+      throw e
+    }
+    echo "[build-summary] Non-blocking: could not write build-summary.json: ${e.getClass().getName()}: ${e.getMessage()}"
+  }
+}
+
 def publishPlaywrightReport = { String outputRoot, String reportName, String reportFile, boolean requireJUnit = true, boolean skipMarkingBuildUnstable = false ->
   steps.sh(
     "node scripts/ensure-odhin-report.js --report-dir '${outputRoot}/odhin-report' --report-file '${reportFile}' --suite-name '${reportName}'"
@@ -199,6 +227,10 @@ withNightlyPipeline(type, product, component) {
 
   disableLegacyDeployment()
   enableSlackNotifications(channel)
+
+  onFailure {
+    writeBuildSummary()
+  }
 
   afterSuccess('checkout') {
     env.PUPPETEER_CACHE_DIR = "${env.WORKSPACE}/.cache/puppeteer"
@@ -339,6 +371,7 @@ withNightlyPipeline(type, product, component) {
     stage('Playwright Cross-browser Smoke Test') {
       runPlaywrightCrossbrowserTests(playwrightCrossbrowserOutputRoot, 'Nightly Playwright Cross-browser Smoke Test')
     }
+    writeBuildSummary()
   }
 
 }

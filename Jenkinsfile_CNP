@@ -103,6 +103,34 @@ def hasPlaywrightJUnit = { String outputRoot ->
   ) == 0
 }
 
+// The pipeline library cleans the workspace before its onFailure callback. Seed the suite inventory at checkout.
+def writeBuildSummary = { String targetEnvironment, String result = null ->
+  try {
+    if (!fileExists('scripts/write-build-summary.cjs')) {
+      return
+    }
+    def roots = targetEnvironment == 'aat' ?
+      [smoke: playwrightAatSmokeOutputRoot, functional: playwrightAatFunctionalOutputRoot, support: playwrightAatSupportOutputRoot, crossbrowser: playwrightAatCrossbrowserOutputRoot] :
+      [smoke: playwrightPreviewSmokeOutputRoot, functional: playwrightPreviewFunctionalOutputRoot, support: playwrightPreviewSupportOutputRoot, crossbrowser: playwrightPreviewCrossbrowserOutputRoot]
+    def suiteRoots = roots.collect { name, root -> "${targetEnvironment}-${name}=${root}" }.join('\n')
+    def lane = targetEnvironment == 'preview' ? 'pr' : 'master'
+    withEnv([
+      "BUILD_SUMMARY_LANE=${lane}",
+      "BUILD_SUMMARY_SUITE_ROOTS=${suiteRoots}",
+      "BUILD_SUMMARY_STAGE_NAME=Playwright tests (${targetEnvironment})",
+      "BUILD_SUMMARY_STAGE_RESULT=${result ?: ''}"
+    ]) {
+      steps.sh 'node scripts/write-build-summary.cjs'
+    }
+    steps.archiveArtifacts allowEmptyArchive: false, artifacts: 'build-summary.json'
+  } catch (Exception e) {
+    if (e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException) {
+      throw e
+    }
+    echo "[build-summary] Non-blocking: could not write build-summary.json: ${e.getClass().getName()}: ${e.getMessage()}"
+  }
+}
+
 def publishPlaywrightReport = { String outputRoot, String reportName, String reportFile, boolean requireJUnit = true, boolean skipMarkingBuildUnstable = false ->
   steps.sh(
     "node scripts/ensure-odhin-report.js --report-dir '${outputRoot}/odhin-report' --report-file '${reportFile}' --suite-name '${reportName}' --test-output-dir '${outputRoot}/test-results'"
@@ -264,6 +292,12 @@ withPipeline(type, product, component) {
   disableLegacyDeployment()
 
   afterSuccess('checkout') {
+      def branch = env.BRANCH_NAME ?: ''
+      if (env.CHANGE_ID || branch.startsWith('PR-')) {
+        writeBuildSummary('preview')
+      } else if (branch == 'master') {
+        writeBuildSummary('aat')
+      }
       env.PUPPETEER_CACHE_DIR = "${env.WORKSPACE}/.cache/puppeteer"
       env.PUPPETEER_SKIP_DOWNLOAD = 'true'
       env.PLAYWRIGHT_BROWSERS_PATH = "${env.WORKSPACE}/.cache/ms-playwright"
@@ -295,6 +329,7 @@ withPipeline(type, product, component) {
 
   afterAlways('smoketest:preview') {
     publishPlaywrightReport(playwrightPreviewSmokeOutputRoot, 'PREVIEW Playwright Smoke Test', playwrightSmokeOdhinReportFile, false)
+    writeBuildSummary('preview', currentBuild.currentResult == 'FAILURE' ? 'FAILURE' : null)
   }
 
   before('functionalTest:preview') {
@@ -303,6 +338,7 @@ withPipeline(type, product, component) {
 
   afterAlways('functionalTest:preview') {
     publishPlaywrightReport(playwrightPreviewFunctionalOutputRoot, 'PREVIEW Playwright Functional Test', playwrightFunctionalOdhinReportFile)
+    writeBuildSummary('preview', currentBuild.currentResult)
   }
 
   afterSuccess('smoketest:preview') {
@@ -336,6 +372,7 @@ withPipeline(type, product, component) {
 
   afterAlways('smoketest:aat') {
     publishPlaywrightReport(playwrightAatSmokeOutputRoot, 'AAT Playwright Smoke Test', playwrightSmokeOdhinReportFile, false)
+    writeBuildSummary('aat', currentBuild.currentResult == 'FAILURE' ? 'FAILURE' : null)
   }
 
   before('functionalTest:aat') {
@@ -344,6 +381,7 @@ withPipeline(type, product, component) {
 
   afterAlways('functionalTest:aat') {
     publishPlaywrightReport(playwrightAatFunctionalOutputRoot, 'AAT Playwright Functional Test', playwrightFunctionalOdhinReportFile)
+    writeBuildSummary('aat', currentBuild.currentResult)
   }
 
   afterSuccess('smoketest:aat') {

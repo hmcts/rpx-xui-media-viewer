@@ -28,13 +28,8 @@ export class RedactionApiService {
       );
   }
 
-  public saveBulkRedaction(body): Observable<BulkRedaction> {
-    return this.httpClient
-      .post<BulkRedaction>(this.markupsSearchApiUrl, body, { observe: 'response', withCredentials: true })
-      .pipe(
-        map(response => response.body),
-        catchError(() => [])
-      );
+  public saveBulkRedaction(body: BulkRedaction): Observable<BulkRedaction> {
+    return this.httpClient.post<BulkRedaction>(this.markupsSearchApiUrl, body, { withCredentials: true });
   }
 
   public deleteRedaction(payload): Observable<null> {
