@@ -19,6 +19,22 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
 }
 
+function resizeAxis(start: number, size: number, delta: number, limit: number, moveStart: boolean): [number, number] {
+  const end = start + size;
+  const fixed = clamp(moveStart ? end : start, 0, limit);
+  const available = moveStart ? fixed : limit - fixed;
+  // Keep existing small rectangles editable and fit them into the available space.
+  const minimum = Math.min(size, MINIMUM_RESIZE_SIZE, available);
+
+  if (moveStart) {
+    const nextStart = clamp(start + delta, 0, fixed - minimum);
+    return [nextStart, fixed - nextStart];
+  }
+
+  const nextEnd = clamp(end + delta, fixed + minimum, limit);
+  return [fixed, nextEnd - fixed];
+}
+
 @Component({
   selector: 'mv-resize-handles',
   standalone: false,
@@ -84,25 +100,12 @@ export class MutableRectangleDirective implements OnDestroy {
       return;
     }
 
-    // Existing small rectangles can grow without jumping to the minimum.
-    const minWidth = Math.min(start.width, MINIMUM_RESIZE_SIZE);
-    const minHeight = Math.min(start.height, MINIMUM_RESIZE_SIZE);
-    const right = start.left + start.width;
-    const bottom = start.top + start.height;
-    if (start.handle.includes('LEFT')) {
-      const left = clamp(start.left + dx, 0, right - minWidth);
-      style.left = left + 'px';
-      style.width = right - left + 'px';
-    } else if (start.handle.includes('RIGHT')) {
-      style.width = clamp(start.width + dx, minWidth, maxX - start.left) + 'px';
-    }
-    if (start.handle.includes('TOP')) {
-      const top = clamp(start.top + dy, 0, bottom - minHeight);
-      style.top = top + 'px';
-      style.height = bottom - top + 'px';
-    } else if (start.handle.includes('BOTTOM')) {
-      style.height = clamp(start.height + dy, minHeight, maxY - start.top) + 'px';
-    }
+    const [left, width] = resizeAxis(start.left, start.width, dx, maxX, start.handle.includes('LEFT'));
+    const [top, height] = resizeAxis(start.top, start.height, dy, maxY, start.handle.includes('TOP'));
+    style.left = left + 'px';
+    style.width = width + 'px';
+    style.top = top + 'px';
+    style.height = height + 'px';
   }
 
   @HostListener('pointerup', ['$event'])

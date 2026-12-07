@@ -59,8 +59,8 @@ describe('RectangleComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RectangleComponent);
     component = fixture.componentInstance;
-    component.pageHeight = 800;
-    component.pageWidth = 400;
+    fixture.componentRef.setInput('pageHeight', 800);
+    fixture.componentRef.setInput('pageWidth', 400);
     component.zoom = 1;
     component.annoRect = mockRectangle;
     component.rotate = 0;
@@ -168,6 +168,36 @@ describe('RectangleComponent', () => {
     pointer(box, 'pointerup', 75, 120);
 
     expect(component.updateEvent.emit).toHaveBeenCalledOnceWith({ ...mockRectangle, width: 70, height: 110 });
+  });
+
+  it('saves a partly off-page rectangle with the fixed edge inside the page', () => {
+    const legacy = { ...mockRectangle, x: 380, width: 40 };
+    component.annoRect = legacy;
+    component.selected = true;
+    fixture.detectChanges();
+    spyOn(component.updateEvent, 'emit');
+
+    const box: HTMLElement = rectangleEl.nativeElement;
+    pointer(box.querySelector('.TOP-LEFT'), 'pointerdown', 380, 10);
+    pointer(box, 'pointermove', 370, 10);
+    pointer(box, 'pointerup', 370, 10);
+
+    expect(component.updateEvent.emit).toHaveBeenCalledOnceWith({ ...legacy, x: 370, width: 30 });
+  });
+
+  it('fits a resize within the available space when the minimum would cross the page edge', () => {
+    const legacy = { ...mockRectangle, x: 395, width: 40 };
+    component.annoRect = legacy;
+    component.selected = true;
+    fixture.detectChanges();
+    spyOn(component.updateEvent, 'emit');
+
+    const box: HTMLElement = rectangleEl.nativeElement;
+    pointer(box.querySelector('.BOTTOM-RIGHT'), 'pointerdown', 435, 110);
+    pointer(box, 'pointermove', 399, 110);
+    pointer(box, 'pointerup', 399, 110);
+
+    expect(component.updateEvent.emit).toHaveBeenCalledOnceWith({ ...legacy, width: 5 });
   });
 
   it('discards an active preview when the viewer replaces the rectangle geometry', () => {
