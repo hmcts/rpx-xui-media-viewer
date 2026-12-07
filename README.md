@@ -62,6 +62,17 @@ The retired compatibility route is:
 
 The hash routes must be opened in a browser; they are not server-side paths.
 
+GOV.UK fonts are included from the installed govuk-frontend dependency during
+packaging. The demo serves them at /assets/fonts/. Consuming applications should
+map node_modules/@hmcts/media-viewer/assets to /assets in angular.json, preserving
+the directory structure.
+
+The package command compiles the consumer Sass imports and checks that every
+referenced font, including WOFF fallbacks, exists and is nonempty in package.tgz.
+Repeat the check on an existing package with:
+
+    yarn test:package-assets
+
 
 Run locally against AAT
 -----------------------
@@ -146,6 +157,16 @@ Create a local package installation for inspection:
 The published package is @hmcts/media-viewer. Review the generated dist/
 contents before publishing.
 
+Media Viewer icons use /assets/images/, while PDF.js textures, the search
+spinner and annotation icons use /assets/pdfjs/images/. Consumers should map
+node_modules/@hmcts/media-viewer/assets to /assets while preserving its directory
+structure; no additional copies or path rewrites are required.
+
+The package command checks image references against the generated package.tgz
+archive. Repeat the check on an existing package with:
+
+    yarn test:package-assets
+
 
 Unit tests and linting
 ----------------------
@@ -207,6 +228,12 @@ investigation:
 The Playwright wrappers write Odhín, JUnit, screenshots, traces and Perfetto
 evidence below functional-output/tests/. Treat reports as potentially sensitive
 and do not commit them.
+
+CI analytics evidence: playwright_tests/common/analytics publishes the phase
+annotation, service-failure attachments, ci-evidence/test-ledger.ndjson (every
+test attempt, passes included) and build-summary.json for the CI failure
+analytics harness. It is additive and fail-open; see
+playwright_tests/common/analytics/README.md.
 
 Set PLAYWRIGHT_SKIP_INSTALL=true when the required browser has already been
 installed. Set FUNCTIONAL_TESTS_WORKERS to an intentional value between 1 and

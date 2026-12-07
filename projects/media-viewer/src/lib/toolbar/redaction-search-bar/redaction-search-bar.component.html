@@ -25,6 +25,7 @@
         placeholder="{{ titleText + ' from search...' | rpxTranslate }}"
         data-l10n-id="search_input"
         [ngModel]="searchText"
+        [readOnly]="redactAllInProgress"
         (ngModelChange)="onSearchTextChange($event)"
         (keydown.escape)="onEscapeKeyPress($event)"
         (keydown.enter)="onEnterKeyPress($event)"
@@ -49,6 +50,9 @@
           {{ titleText + " all" | rpxTranslate }}
         </button>
       </div>
+      <p *ngIf="bulkRedactionSaveFailed" class="govuk-error-message" role="alert">
+        {{ "Redactions could not be saved. Try again." | rpxTranslate }}
+      </p>
       <div
         class="govuk-grid-column-three-quarters govuk-!-padding-left-0 govuk-!-padding-top-2 redaction-status-text"
       >

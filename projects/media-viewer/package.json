@@ -19,7 +19,6 @@
   "dependencies": {
     "@swimlane/ngx-datatable": "^23.0.1",
     "moment-timezone": "^0.6.2",
-    "mutable-div": "^2.0.0",
     "pdfjs-dist": "^4.10.38",
     "socket.io-client": "^4.8.0",
     "tslib": "^2.3.0",

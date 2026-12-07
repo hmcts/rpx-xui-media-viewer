@@ -181,6 +181,11 @@ const resolveReporters = (env: EnvMap, workerCount: number): ReporterDescription
       { outputFile: env.PLAYWRIGHT_JSON_OUTPUT ?? `${env.PLAYWRIGHT_REPORT_FOLDER ?? `${defaultOutputRoot}/odhin-report`}/ci-evidence/playwright.json` },
     ]);
   }
+  // Test ledger: one line per test attempt, passes included, beside playwright.json. Always registered; it fails open.
+  reporters.push([
+    './playwright_tests/common/reporters/test-ledger.reporter.cjs',
+    { outputFolder: env.PLAYWRIGHT_REPORT_FOLDER ?? `${defaultOutputRoot}/odhin-report`, repository: 'rpx-xui-media-viewer' },
+  ]);
   return reporters;
 };
 

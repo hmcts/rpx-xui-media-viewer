@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { ToolbarEventService } from '../../../../toolbar/toolbar-event.service';
 import { HighlightCreateService } from '../../annotation-create/highlight-create/highlight-create.service';
 import { BoxMovementBounds } from './keyboard-box-move.directive';
+import { MutableRectangleDirective } from '../../../mutable-div/mutable-div.module';
 
 @Component({
     selector: 'mv-anno-rectangle',
@@ -29,6 +30,7 @@ export class RectangleComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Output() keyboardMovingChange = new EventEmitter<boolean>();
   @Output() tabToToolbar = new EventEmitter<KeyboardEvent>();
 
+  @ViewChild(MutableRectangleDirective) private pointerEdit?: MutableRectangleDirective;
   @ViewChild('rectElement', {static: false}) viewRect: ElementRef;
 
   private subscriptions: Subscription[] = [];
@@ -59,6 +61,9 @@ export class RectangleComponent implements OnChanges, AfterViewInit, OnDestroy {
   ngOnChanges(changes: SimpleChanges) {
     if (changes.rotate) {
       this.adjustForRotation(this.rotate);
+    }
+    if (changes.annoRect || changes.rotate || changes.zoom || changes.pageHeight || changes.pageWidth) {
+      this.pointerEdit?.abortPreview(this);
     }
     if (changes.pageHeight || changes.pageWidth) {
       this.updateMovementBounds();

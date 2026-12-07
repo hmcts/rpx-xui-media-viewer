@@ -1,10 +1,12 @@
 import { expect, test as base } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { withPhase } from '../common/analytics/phase';
 import { createAatCcdCase, uploadAatDocument } from '../fixtures/aatLegacyCase';
 
 const test = base.extend<{ caseId: string }>({
-  caseId: async ({ request }, use) => {
-    await use(await createAatCcdCase(request));
+  caseId: async ({ request }, use, testInfo) => {
+    const caseId = await withPhase(testInfo, 'setup', () => createAatCcdCase(request, testInfo));
+    await use(caseId);
   },
 });
 
@@ -15,16 +17,16 @@ test.describe('AAT CCD and DM Store prerequisites', () => {
     expect(caseId).toMatch(/^\d+$/);
   });
 
-  test('uploads a PDF document through the live DM Store API', { tag: ['@external-service-contracts', '@feature-aat-document-prerequisites'] }, async ({ request }) => {
-    await expect((await uploadAatDocument(request, 'example.pdf')).id).toMatch(/^[0-9a-f-]+$/i);
+  test('uploads a PDF document through the live DM Store API', { tag: ['@external-service-contracts', '@feature-aat-document-prerequisites'] }, async ({ request }, testInfo) => {
+    await expect((await uploadAatDocument(request, 'example.pdf', testInfo)).id).toMatch(/^[0-9a-f-]+$/i);
   });
 
-  test('uploads an image document through the live DM Store API', { tag: ['@external-service-contracts', '@feature-aat-document-prerequisites'] }, async ({ request }) => {
-    await expect((await uploadAatDocument(request, 'quote.jpg')).id).toMatch(/^[0-9a-f-]+$/i);
+  test('uploads an image document through the live DM Store API', { tag: ['@external-service-contracts', '@feature-aat-document-prerequisites'] }, async ({ request }, testInfo) => {
+    await expect((await uploadAatDocument(request, 'quote.jpg', testInfo)).id).toMatch(/^[0-9a-f-]+$/i);
   });
 
-  test('persists an image annotation lifecycle through the live annotation service after DM Store upload', { tag: ['@external-service-contracts', '@feature-image-annotations'] }, async ({ request }) => {
-    const document = await uploadAatDocument(request, 'quote.jpg');
+  test('persists an image annotation lifecycle through the live annotation service after DM Store upload', { tag: ['@external-service-contracts', '@feature-image-annotations'] }, async ({ request }, testInfo) => {
+    const document = await uploadAatDocument(request, 'quote.jpg', testInfo);
     const annotationSetId = randomUUID();
     const annotationId = randomUUID();
     const commentId = randomUUID();
@@ -68,7 +70,7 @@ test.describe('AAT CCD and DM Store prerequisites', () => {
     expect(await afterDeleteResponse.json()).toEqual(expect.objectContaining({ id: annotationSetId, annotations: [] }));
   });
 
-  test('uploads a Word document through the live DM Store API', { tag: ['@external-service-contracts', '@feature-aat-document-prerequisites'] }, async ({ request }) => {
-    await expect((await uploadAatDocument(request, 'ThankYou.doc')).id).toMatch(/^[0-9a-f-]+$/i);
+  test('uploads a Word document through the live DM Store API', { tag: ['@external-service-contracts', '@feature-aat-document-prerequisites'] }, async ({ request }, testInfo) => {
+    await expect((await uploadAatDocument(request, 'ThankYou.doc', testInfo)).id).toMatch(/^[0-9a-f-]+$/i);
   });
 });

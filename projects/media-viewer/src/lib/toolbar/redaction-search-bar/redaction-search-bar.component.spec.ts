@@ -19,6 +19,9 @@ describe('RedactionSearchBarComponent', () => {
   const redactionSerachSubject: Subject<RedactionSearch> = new Subject<RedactionSearch>();
   const searchResultsCountSubject: Subject<SearchResultsCount> = new Subject<SearchResultsCount>();
   const openRedactionSearch: BehaviorSubject<SearchMode | null> = new BehaviorSubject<SearchMode | null>(null);
+  const bulkRedactionSaveFailed = new Subject<string>();
+  const redactAllInProgress = new BehaviorSubject(false);
+  const documentId = new BehaviorSubject('documentId');
   const mockHighlightService = { saveAnnotationSet: () => { }, applyRotation: () => { } };
   const mockStore = {
     select: () => of([{
@@ -26,12 +29,15 @@ describe('RedactionSearchBarComponent', () => {
       scaleRotation: { scale: 1, rotation: 0 }
     }]),
     dispatch: (actualAction) => { },
-    pipe: () => of({ annotationSetId: 'annotationSetId', documentId: 'documentId' })
+    pipe: () => of({})
   } as any;
   let nativeElement, searchInput;
 
 
   beforeEach(() => {
+    documentId.next('documentId');
+    redactAllInProgress.next(false);
+    spyOn(mockStore, 'pipe').and.returnValues(documentId.asObservable(), of({}));
     TestBed.configureTestingModule({
       declarations: [RedactionSearchBarComponent],
       imports: [
@@ -57,7 +63,8 @@ describe('RedactionSearchBarComponent', () => {
             redactionSerachSubject: redactionSerachSubject.asObservable(),
             searchResultsCountSubject: searchResultsCountSubject.asObservable(),
             openRedactionSearch: openRedactionSearch.asObservable(),
-            redactAllInProgressSubject: { next: () => { }, asObservable: () => { }, subscribe: () => { } },
+            bulkRedactionSaveFailed: bulkRedactionSaveFailed.asObservable(),
+            redactAllInProgressSubject: redactAllInProgress,
             searchBarHidden: { next: () => { } },
             search: () => { },
           }
@@ -86,6 +93,20 @@ describe('RedactionSearchBarComponent', () => {
   });
 
 
+  it('shows a failed bulk save only for the current document', () => {
+    bulkRedactionSaveFailed.next('anotherDocument');
+    fixture.detectChanges();
+    expect(nativeElement.querySelector('[role="alert"]')).toBeNull();
+
+    bulkRedactionSaveFailed.next('documentId');
+    fixture.detectChanges();
+    expect(nativeElement.querySelector('[role="alert"]').textContent).toContain('Redactions could not be saved');
+
+    documentId.next('anotherDocument');
+    fixture.detectChanges();
+    expect(nativeElement.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('should search with reset set to true', inject([Store], (store) => {
     spyOn(component.toolbarEvents, 'search');
     spyOn(store, 'dispatch');
@@ -110,7 +131,8 @@ describe('RedactionSearchBarComponent', () => {
     input.value = 'example';
     input.dispatchEvent(new Event('input'));
     tick();
-    searchResultsCountSubject.next({ total: 2 } as SearchResultsCount);
+    component.search();
+    searchResultsCountSubject.next({ searchTerm: 'example', total: 2 } as SearchResultsCount);
     fixture.detectChanges();
     expect(redactAllButton.disabled).toBeFalse();
     expect(component.resultsText).toContain('2 results');
@@ -124,12 +146,69 @@ describe('RedactionSearchBarComponent', () => {
     expect(component.resultsText).toBe('');
   }));
 
+  it('requires a fresh search after editing the term following a failed save', fakeAsync(() => {
+    const input = nativeElement.querySelector('#search_input') as HTMLInputElement;
+    const searchButton = nativeElement.querySelector('#mvSearchAllBtn') as HTMLButtonElement;
+    const redactAllButton = nativeElement.querySelector('#mvRedactAllBtn') as HTMLButtonElement;
+
+    input.value = 'first';
+    input.dispatchEvent(new Event('input'));
+    searchButton.click();
+    searchResultsCountSubject.next({ searchTerm: 'first', current: 1, total: 2, isPrevious: false });
+    component.redactElements = [{ page: 1, matchedIndex: 0, rectangles: [] }];
+    bulkRedactionSaveFailed.next('documentId');
+    fixture.detectChanges();
+    expect(redactAllButton.disabled).toBeFalse();
+
+    input.value = 'different';
+    input.dispatchEvent(new Event('input'));
+    tick();
+    fixture.detectChanges();
+    expect(redactAllButton.disabled).toBeTrue();
+    expect(component.redactElements).toEqual([]);
+    expect(component.resultsText).toBe('');
+
+    searchButton.click();
+    searchResultsCountSubject.next({ searchTerm: 'first', current: 1, total: 2, isPrevious: false });
+    redactionSerachSubject.next({ searchTerm: 'first', page: 1, matchesCount: 2 });
+    tick(100);
+    fixture.detectChanges();
+    expect(redactAllButton.disabled).toBeTrue();
+    expect(component.redactElements).toEqual([]);
+
+    searchResultsCountSubject.next({ searchTerm: 'different', current: 1, total: 1, isPrevious: false });
+    fixture.detectChanges();
+    expect(redactAllButton.disabled).toBeFalse();
+  }));
+
+  it('cancels bulk collection on document change and lets a dispatched save clear its own busy state', () => {
+    component.searchText = 'example';
+    component.search();
+    component.search(false);
+    fixture.detectChanges();
+    expect(component.redactAllInProgress).toBeTrue();
+    expect((nativeElement.querySelector('#search_input') as HTMLInputElement).readOnly).toBeTrue();
+
+    documentId.next('replacement');
+    fixture.detectChanges();
+    expect(component.redactAll).toBeFalse();
+    expect(component.redactAllInProgress).toBeFalse();
+    expect((nativeElement.querySelector('#search_input') as HTMLInputElement).readOnly).toBeFalse();
+
+    redactAllInProgress.next(true);
+    documentId.next('anotherReplacement');
+    expect(component.redactAllInProgress).toBeTrue();
+  });
+
   it('should redact all search text', inject([Store], fakeAsync((store) => {
     const redactionSearch: RedactionSearch = {
+      searchTerm: 'example',
       matchedIndex: 1,
       matchesCount: 1,
       page: 1
     };
+    component.searchText = 'example';
+    component.search();
     component.redactAll = true;
     const htmlElement = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['getBoundingClientRect'], { parentElement: null });
     const htmlElement2 = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['getBoundingClientRect'], { parentElement: htmlElement });
@@ -165,10 +244,13 @@ describe('RedactionSearchBarComponent', () => {
   it('should highlight all search text', inject([Store], fakeAsync((store) => {
     openRedactionSearch.next({ modeType: SearchType.Highlight, isOpen: true } as SearchMode);
     const redactionSearch: RedactionSearch = {
+      searchTerm: 'example',
       matchedIndex: 1,
       matchesCount: 1,
       page: 1
     };
+    component.searchText = 'example';
+    component.search();
     component.redactAll = true;
     const htmlElement = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['getBoundingClientRect'], { parentElement: null });
     const htmlElement2 = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['getBoundingClientRect'], { parentElement: htmlElement });
@@ -202,10 +284,13 @@ describe('RedactionSearchBarComponent', () => {
 
   it('should redact search text if does not already exists', inject([Store], fakeAsync((store) => {
     const redactionSearch: RedactionSearch = {
+      searchTerm: 'example',
       matchedIndex: 1,
       matchesCount: 1,
       page: 1
     };
+    component.searchText = 'example';
+    component.search();
     component.redactAll = true;
 
     component.redactElements = [{
@@ -284,7 +369,9 @@ describe('RedactionSearchBarComponent', () => {
 
   it('should show search results count', fakeAsync(() => {
 
-    const searchResultsCount = { current: 1, total: 1, isPrevious: false };
+    component.searchText = 'example';
+    component.search();
+    const searchResultsCount = { searchTerm: 'example', current: 1, total: 1, isPrevious: false };
     searchResultsCountSubject.next(searchResultsCount);
     fixture.detectChanges();
 
