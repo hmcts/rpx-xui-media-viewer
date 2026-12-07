@@ -1,5 +1,7 @@
 import { dragRectangleTarget } from '../components/rectangleGesture';
-import { annotationsTest, expect, mediaAssets, redactionsTest } from '../fixtures/mediaViewerTest';
+import { annotationsTest, expect, mediaAssets, redactionsTest, test } from '../fixtures/mediaViewerTest';
+import { offPageRectangle, rectangleGestureAnnotationSet } from '../fixtures/rectangleGestureAnnotations';
+import { MediaViewerPage } from '../pages/mediaViewerPage';
 
 const annotationPath = '/em-anno/annotations';
 const markupPath = '/api/markups';
@@ -162,4 +164,71 @@ annotationsTest.describe('Touch rectangle gestures', () => {
       await cdp.detach();
     }
   });
+});
+
+test('resizes a saved off-page annotation and reopens it with the fixed edge inside the page', {
+  tag: ['@e2e-functional', '@feature-annotations'],
+}, async ({ mediaViewer, page, context }) => {
+  const annotationSet = rectangleGestureAnnotationSet([{ ...offPageRectangle }]);
+  await mediaViewer.stubAnnotationResponses([annotationSet]);
+  await mediaViewer.openAnnotatedDocument(mediaAssets.pdf);
+  await expect(mediaViewer.loadState.pdfPage(1)).toHaveAttribute('data-loaded', 'true');
+  const rectangle = mediaViewer.annotations.renderedRectangles;
+  await expect(rectangle).toHaveCSS('left', /^-/);
+  await rectangle.click();
+  await expect(rectangle).toHaveClass(/selected/);
+  await expect(mediaViewer.loadState.pdfCanvas(1)).toBeVisible();
+  const handle = rectangle.locator('.BOTTOM-RIGHT');
+  await expect(handle).toBeVisible();
+  const zoom = Number(await mediaViewer.zoom.selectedValue());
+  expect(zoom).toBeGreaterThan(0);
+
+  const resized = page.waitForResponse(response => new URL(response.url()).pathname === annotationPath && response.request().method() === 'POST');
+  const dx = 20;
+  await dragRectangleTarget(page, handle, { x: dx, y: 0 });
+  const response = await resized;
+  expect(response.ok()).toBeTruthy();
+  const saved = response.request().postDataJSON();
+  expect(saved.rectangles).toHaveLength(1);
+  const [geometry] = saved.rectangles;
+  expect(geometry.id).toBe(offPageRectangle.id);
+  expect(geometry.x).toBe(0);
+  expect(Math.abs(geometry.width - (offPageRectangle.x + offPageRectangle.width + dx / zoom))).toBeLessThan(2);
+  expect(Math.abs(geometry.height - offPageRectangle.height)).toBeLessThan(2);
+
+  const reopened = new MediaViewerPage(await context.newPage());
+  await reopened.stubAnnotationResponses([annotationSet]);
+  await reopened.stubRotationResponses();
+  await reopened.openAnnotatedDocument(mediaAssets.pdf);
+  await expect(reopened.loadState.pdfPage(1)).toHaveAttribute('data-loaded', 'true');
+  await expect(reopened.annotations.renderedRectangles).toHaveCSS('left', '0px');
+});
+
+test('selects a multi-box annotation without allowing pointer or keyboard moves', {
+  tag: ['@e2e-functional', '@feature-annotations'],
+}, async ({ mediaViewer, page }) => {
+  const first = { ...offPageRectangle, x: 40 };
+  const second = { ...first, id: 'pw-second-rectangle', x: 185 };
+  await mediaViewer.stubAnnotationResponses([rectangleGestureAnnotationSet([first, second])]);
+  await mediaViewer.openAnnotatedDocument(mediaAssets.pdf);
+  await expect(mediaViewer.loadState.pdfPage(1)).toHaveAttribute('data-loaded', 'true');
+  const rectangles = mediaViewer.annotations.renderedRectangles;
+  await expect(rectangles).toHaveCount(2);
+  const rectangle = rectangles.first();
+  await rectangle.click();
+  await expect(rectangle).toHaveClass(/selected/);
+  await expect(rectangles.locator('.BOTTOM-RIGHT')).toHaveCount(0);
+  const originalStyle = await rectangle.getAttribute('style');
+  const writes: unknown[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === annotationPath && request.method() === 'POST') {
+      writes.push(request.postDataJSON());
+    }
+  });
+
+  await dragRectangleTarget(page, rectangle, { x: 35, y: 25 });
+  await expect(rectangle).toHaveAttribute('style', originalStyle);
+  await rectangle.press('ArrowRight');
+  await expect(rectangle).toHaveAttribute('style', originalStyle);
+  expect(writes).toHaveLength(0);
 });
