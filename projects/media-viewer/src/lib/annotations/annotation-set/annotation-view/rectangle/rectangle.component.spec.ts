@@ -1,8 +1,9 @@
-import { ComponentFixture, TestBed} from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA, DebugElement, SimpleChange, ElementRef } from '@angular/core';
+import { KeyboardBoxMoveDirective } from './keyboard-box-move.directive';
 import { RectangleComponent } from './rectangle.component';
 import { FormsModule } from '@angular/forms';
-import { MutableDivModule } from 'mutable-div';
+import { MutableDivModule } from '../../../mutable-div/mutable-div.module';
 import { By } from '@angular/platform-browser';
 import { HighlightCreateService } from '../../annotation-create/highlight-create/highlight-create.service';
 import { StoreModule } from '@ngrx/store';
@@ -42,7 +43,7 @@ describe('RectangleComponent', () => {
 
   beforeEach(() => {
     return TestBed.configureTestingModule({
-      declarations: [RectangleComponent],
+      declarations: [RectangleComponent, KeyboardBoxMoveDirective],
       imports: [
         FormsModule,
         MutableDivModule,
@@ -58,10 +59,10 @@ describe('RectangleComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RectangleComponent);
     component = fixture.componentInstance;
-    component.annoRect = mockRectangle;
     component.pageHeight = 800;
     component.pageWidth = 400;
     component.zoom = 1;
+    component.annoRect = mockRectangle;
     component.rotate = 0;
     component.editable = true;
     component.selected = false;
@@ -69,6 +70,11 @@ describe('RectangleComponent', () => {
     nativeElement = fixture.debugElement.nativeElement;
     fixture.detectChanges();
     rectangleEl = fixture.debugElement.query(By.css('.rectangle'));
+    const box: HTMLElement = rectangleEl.nativeElement;
+    // Karma does not load the viewer's document stylesheet.
+    box.parentElement.style.position = 'relative';
+    box.style.position = 'absolute';
+    spyOn(box, 'setPointerCapture');
     fixture.detectChanges();
   });
 
@@ -137,63 +143,73 @@ describe('RectangleComponent', () => {
     expect(component.selectEvent.emit).toHaveBeenCalledTimes(1);
   });
 
-  it('should update the rectangle if moved', () => {
-    const oldLeft = rectangleEl.nativeElement.offsetLeft;
-    const oldTop = rectangleEl.nativeElement.offsetTop;
-
-    const pointerDownEvent = createPointerEvent('pointerdown', 500, 500, 500, 500);
-    const pointerMoveEvent = createPointerEvent('pointermove', 750, 750, 900, 900);
-    const pointerUpEvent = createPointerEvent('pointerup', 750, 800, 750, 800);
-
-    rectangleEl.nativeElement.dispatchEvent(pointerDownEvent);
-    rectangleEl.nativeElement.dispatchEvent(pointerMoveEvent);
-    rectangleEl.nativeElement.dispatchEvent(pointerUpEvent);
-
-    fixture.detectChanges();
-    expect(rectangleEl.nativeElement.offsetLeft).not.toEqual(oldLeft);
-    expect(rectangleEl.nativeElement.offsetTop).not.toEqual(oldTop);
-  });
-
-  it('should update the rectangle if resized', () => {
-    const oldWidth = rectangleEl.nativeElement.offsetWidth;
-    const oldHeight = rectangleEl.nativeElement.offsetHeight;
-
-    const pointerDownEvent = createPointerEvent('pointerdown', 500, 500, 500, 500);
-    const pointerMoveEvent = createPointerEvent('pointermove', 750, 750, 900, 900);
-    const pointerUpEvent = createPointerEvent('pointerup', 750, 800, 750, 800);
-
-    rectangleEl.nativeElement.dispatchEvent(new Event('pointerdown'));
-    fixture.detectChanges();
-    const bottomRightHandle = document.querySelector('.BOTTOM-RIGHT');
-    bottomRightHandle.dispatchEvent(pointerDownEvent);
-    bottomRightHandle.dispatchEvent(pointerMoveEvent);
-    bottomRightHandle.dispatchEvent(pointerUpEvent);
-
-    fixture.detectChanges();
-    expect(rectangleEl.nativeElement.offsetWidth).not.toEqual(oldWidth);
-    expect(rectangleEl.nativeElement.offsetHeight).not.toEqual(oldHeight);
-  });
-
-  it('should not update the rectangle if the rectangle did not change', () => {
+  it('persists the moved rectangle and keeps focus on the selected annotation', () => {
+    const box: HTMLElement = rectangleEl.nativeElement;
     spyOn(component.updateEvent, 'emit');
-    component.left = rectangleEl.nativeElement.offsetLeft;
-    component.top = rectangleEl.nativeElement.offsetTop;
-    component.width = rectangleEl.nativeElement.offsetWidth;
-    component.height = rectangleEl.nativeElement.offsetHeight;
+    component.selected = true;
+    expect(document.activeElement).toBe(box);
 
-    const pointerDownEvent = createPointerEvent('pointerdown', 500, 500, 500, 500);
-    const pointerMoveEvent = createPointerEvent('pointermove', 500, 500, 500, 500);
-    const pointerUpEvent = createPointerEvent('pointerup', 500, 500, 500, 500);
+    pointer(box, 'pointerdown', 20, 30);
+    pointer(box, 'pointermove', 40, 45);
+    pointer(box, 'pointerup', 40, 45);
 
-    rectangleEl.nativeElement.dispatchEvent(pointerDownEvent);
-    rectangleEl.nativeElement.dispatchEvent(pointerMoveEvent);
-    rectangleEl.nativeElement.dispatchEvent(pointerUpEvent);
+    expect(component.updateEvent.emit).toHaveBeenCalledOnceWith({ ...mockRectangle, x: 25, y: 25 });
+  });
 
+  it('persists a resized rectangle from its selected handle', () => {
+    const box: HTMLElement = rectangleEl.nativeElement;
+    spyOn(component.updateEvent, 'emit');
+    expect(box.querySelector('.BOTTOM-RIGHT')).toBeNull();
+    component.selected = true;
     fixture.detectChanges();
-    expect(rectangleEl.nativeElement.offsetLeft).toEqual(component.left);
-    expect(rectangleEl.nativeElement.offsetTop).toEqual(component.top);
-    expect(rectangleEl.nativeElement.offsetWidth).toEqual(component.width);
-    expect(rectangleEl.nativeElement.offsetHeight).toEqual(component.height);
+
+    pointer(box.querySelector('.BOTTOM-RIGHT'), 'pointerdown', 55, 110);
+    pointer(box, 'pointermove', 75, 120);
+    pointer(box, 'pointerup', 75, 120);
+
+    expect(component.updateEvent.emit).toHaveBeenCalledOnceWith({ ...mockRectangle, width: 70, height: 110 });
+  });
+
+  it('discards an active preview when the viewer replaces the rectangle geometry', () => {
+    const box: HTMLElement = rectangleEl.nativeElement;
+    spyOn(component.updateEvent, 'emit');
+    pointer(box, 'pointerdown', 20, 30);
+    pointer(box, 'pointermove', 40, 45);
+    expect(box.offsetTop).toBe(25);
+
+    const replacement = { ...mockRectangle, x: 30 };
+    component.annoRect = replacement;
+    component.ngOnChanges({ annoRect: new SimpleChange(mockRectangle, replacement, false) });
+    fixture.detectChanges();
+    pointer(box, 'pointerup', 40, 45);
+
+    expect([box.offsetLeft, box.offsetTop]).toEqual([30, mockRectangle.y]);
+    expect(component.updateEvent.emit).not.toHaveBeenCalled();
+  });
+
+  it('restores the viewer position when the page changes during overlapping keyboard and pointer edits', fakeAsync(() => {
+    const box: HTMLElement = rectangleEl.nativeElement;
+    spyOn(component.updateEvent, 'emit');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(box.offsetLeft).toBe(mockRectangle.x + 1);
+    pointer(box, 'pointerdown', 20, 30);
+    pointer(box, 'pointermove', 40, 45);
+
+    component.pageWidth = 500;
+    component.ngOnChanges({ pageWidth: new SimpleChange(400, 500, false) });
+    fixture.detectChanges();
+    pointer(box, 'pointerup', 40, 45);
+    tick(500);
+
+    expect([box.offsetLeft, box.offsetTop]).toEqual([mockRectangle.x, mockRectangle.y]);
+    expect(component.updateEvent.emit).not.toHaveBeenCalled();
+  }));
+
+  it('does not persist an unchanged rectangle', () => {
+    const box: HTMLElement = rectangleEl.nativeElement;
+    spyOn(component.updateEvent, 'emit');
+    pointer(box, 'pointerdown', 20, 30);
+    pointer(box, 'pointerup', 20, 30);
     expect(component.updateEvent.emit).not.toHaveBeenCalled();
   });
 
@@ -297,25 +313,9 @@ describe('RectangleComponent', () => {
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
   });
 
-  function createPointerEvent(typeArg: string, screenX: number, screenY: number, clientX: number, clientY: number) {
-    const pointerEvent = document.createEvent('MouseEvents');
-    pointerEvent.initMouseEvent(
-      typeArg,
-      true,
-      true,
-      window,
-      1,
-      screenX,
-      screenY,
-      clientX,
-      clientY,
-      false,
-      false,
-      false,
-      false,
-      0,
-      null
-    );
-    return pointerEvent as PointerEvent;
+  function pointer(target: Element, type: string, x: number, y: number): void {
+    target.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, isPrimary: true, pointerId: 1, clientX: x, clientY: y, button: 0
+    }));
   }
 });

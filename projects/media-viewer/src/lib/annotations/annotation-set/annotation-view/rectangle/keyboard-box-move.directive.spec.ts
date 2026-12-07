@@ -170,6 +170,33 @@ describe('KeyboardBoxMoveDirective', () => {
     }));
   });
 
+  it('does not emit a second stopped event after a pointer commit takes over the keyboard edit', fakeAsync(() => {
+    const stopped = jasmine.createSpy('stopped');
+    mockElement.addEventListener('stopped', stopped);
+    directive.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    directive.beginPointerEdit();
+    directive.endPointerEdit(false);
+    tick(500);
+
+    expect(stopped).not.toHaveBeenCalled();
+    directive.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    tick(500);
+    expect(stopped).toHaveBeenCalledTimes(1);
+  }));
+
+  it('ignores deletion shortcuts while the pointer owns the rectangle', () => {
+    const deleteBox = jasmine.createSpy('deleteBox');
+    directive.boxDelete.subscribe(deleteBox);
+    directive.beginPointerEdit();
+    directive.onKeyDown(new KeyboardEvent('keydown', { key: 'Delete' }));
+    directive.onKeyDown(new KeyboardEvent('keydown', { key: 'Backspace' }));
+    expect(deleteBox).not.toHaveBeenCalled();
+
+    directive.endPointerEdit(false);
+    directive.onKeyDown(new KeyboardEvent('keydown', { key: 'Delete' }));
+    expect(deleteBox).toHaveBeenCalledTimes(1);
+  });
+
   describe('keyboard moving state', () => {
     it('should emit keyboardMovingChange when movement starts', fakeAsync(() => {
       directive.enabled = true;

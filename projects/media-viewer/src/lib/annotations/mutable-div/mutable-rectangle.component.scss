@@ -1,0 +1,35 @@
+:host {
+  position: absolute;
+  inset: 0;
+  outline: 2px solid currentColor;
+  pointer-events: none;
+}
+
+[data-handle] {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  pointer-events: auto;
+
+  &::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 1px solid currentColor;
+    background: white;
+    box-sizing: border-box;
+  }
+}
+
+.TOP-LEFT, .BOTTOM-LEFT { left: -12px; }
+.TOP-RIGHT, .BOTTOM-RIGHT { right: -12px; }
+.TOP-LEFT, .TOP-RIGHT { top: -12px; }
+.BOTTOM-LEFT, .BOTTOM-RIGHT { bottom: -12px; }
+.TOP-LEFT, .BOTTOM-RIGHT { cursor: nwse-resize; }
+.TOP-RIGHT, .BOTTOM-LEFT { cursor: nesw-resize; }
+
+.TOP-LEFT::after, .BOTTOM-LEFT::after { right: 4px; }
+.TOP-RIGHT::after, .BOTTOM-RIGHT::after { left: 4px; }
+.TOP-LEFT::after, .TOP-RIGHT::after { bottom: 4px; }
+.BOTTOM-LEFT::after, .BOTTOM-RIGHT::after { top: 4px; }
