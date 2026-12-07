@@ -49,6 +49,9 @@
           {{ titleText + " all" | rpxTranslate }}
         </button>
       </div>
+      <p *ngIf="bulkRedactionSaveFailed" class="govuk-error-message" role="alert">
+        {{ "Redactions could not be saved. Try again." | rpxTranslate }}
+      </p>
       <div
         class="govuk-grid-column-three-quarters govuk-!-padding-left-0 govuk-!-padding-top-2 redaction-status-text"
       >

@@ -19,6 +19,8 @@ describe('RedactionSearchBarComponent', () => {
   const redactionSerachSubject: Subject<RedactionSearch> = new Subject<RedactionSearch>();
   const searchResultsCountSubject: Subject<SearchResultsCount> = new Subject<SearchResultsCount>();
   const openRedactionSearch: BehaviorSubject<SearchMode | null> = new BehaviorSubject<SearchMode | null>(null);
+  const bulkRedactionSaveFailed = new Subject<string>();
+  const documentId = new BehaviorSubject('documentId');
   const mockHighlightService = { saveAnnotationSet: () => { }, applyRotation: () => { } };
   const mockStore = {
     select: () => of([{
@@ -26,12 +28,14 @@ describe('RedactionSearchBarComponent', () => {
       scaleRotation: { scale: 1, rotation: 0 }
     }]),
     dispatch: (actualAction) => { },
-    pipe: () => of({ annotationSetId: 'annotationSetId', documentId: 'documentId' })
+    pipe: () => of({})
   } as any;
   let nativeElement, searchInput;
 
 
   beforeEach(() => {
+    documentId.next('documentId');
+    spyOn(mockStore, 'pipe').and.returnValues(documentId.asObservable(), of({}));
     TestBed.configureTestingModule({
       declarations: [RedactionSearchBarComponent],
       imports: [
@@ -57,6 +61,7 @@ describe('RedactionSearchBarComponent', () => {
             redactionSerachSubject: redactionSerachSubject.asObservable(),
             searchResultsCountSubject: searchResultsCountSubject.asObservable(),
             openRedactionSearch: openRedactionSearch.asObservable(),
+            bulkRedactionSaveFailed: bulkRedactionSaveFailed.asObservable(),
             redactAllInProgressSubject: { next: () => { }, asObservable: () => { }, subscribe: () => { } },
             searchBarHidden: { next: () => { } },
             search: () => { },
@@ -85,6 +90,20 @@ describe('RedactionSearchBarComponent', () => {
     fixture.detectChanges();
   });
 
+
+  it('shows a failed bulk save only for the current document', () => {
+    bulkRedactionSaveFailed.next('anotherDocument');
+    fixture.detectChanges();
+    expect(nativeElement.querySelector('[role="alert"]')).toBeNull();
+
+    bulkRedactionSaveFailed.next('documentId');
+    fixture.detectChanges();
+    expect(nativeElement.querySelector('[role="alert"]').textContent).toContain('Redactions could not be saved');
+
+    documentId.next('anotherDocument');
+    fixture.detectChanges();
+    expect(nativeElement.querySelector('[role="alert"]')).toBeNull();
+  });
 
   it('should search with reset set to true', inject([Store], (store) => {
     spyOn(component.toolbarEvents, 'search');

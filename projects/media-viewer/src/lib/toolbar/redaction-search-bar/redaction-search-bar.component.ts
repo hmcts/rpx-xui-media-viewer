@@ -46,6 +46,7 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
   openSearchModal: boolean;
   redactAllInProgress: boolean;
   redactAllText?: string;
+  bulkRedactionSaveFailed = false;
   searchType: SearchType;
   inProgressText: string;
   titleText: string;
@@ -57,7 +58,12 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
 
   public ngOnInit(): void {
     this.subscription = this.toolbarEvents.redactionSerachSubject.subscribe((results: RedactionSearch) => this.redactAllSearched(results));
-    this.subscription.add(this.store.pipe(select(fromDocument.getDocumentId)).subscribe(docId => this.documentId = docId));
+    this.subscription.add(this.store.pipe(select(fromDocument.getDocumentId)).subscribe(docId => {
+      if (this.documentId !== docId) {
+        this.bulkRedactionSaveFailed = false;
+      }
+      this.documentId = docId;
+    }));
     this.subscription.add(this.store.pipe(select(fromDocument.getPages)).subscribe((pages) => {
       if (pages[1]) {
         this.allPages = pages;
@@ -68,6 +74,7 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
     );
     this.subscription.add(this.toolbarEvents.openRedactionSearch.subscribe((searchMode: SearchMode) => {
       if (searchMode) {
+        this.bulkRedactionSaveFailed = false;
         this.openSearchModal = searchMode.isOpen;
         this.searchType = searchMode.modeType;
         this.modeText();
@@ -75,6 +82,11 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
     }));
     this.subscription.add(this.toolbarEvents.redactAllInProgressSubject
       .subscribe(inProgress => this.redactAllInProgress = inProgress));
+    this.subscription.add(this.toolbarEvents.bulkRedactionSaveFailed.subscribe(documentId => {
+      if (documentId && this.documentId === documentId && this.searchType === SearchType.Redact && this.openSearchModal) {
+        this.bulkRedactionSaveFailed = true;
+      }
+    }));
   }
 
   ngOnDestroy(): void {
@@ -91,6 +103,7 @@ export class RedactionSearchBarComponent implements OnInit, OnDestroy {
   }
 
   search(reset: boolean = true): void {
+    this.bulkRedactionSaveFailed = false;
     this.redactAll = !reset;
     if (this.redactAll) {
       this.toolbarEvents.redactAllInProgressSubject.next(true);
