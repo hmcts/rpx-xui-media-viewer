@@ -65,3 +65,20 @@ test('writes the file and marks evidence that exists', () => {
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), summary);
   assert.equal(summary.expected_suites[0].evidence_present, true);
 });
+
+
+test('uses the suite roots supplied by Jenkins and omits an unfinished stage result', () => {
+  const env = {
+    BUILD_SUMMARY_LANE: 'pr',
+    BUILD_SUMMARY_SUITE_ROOTS: 'preview-smoke=out/smoke\npreview-functional=out/functional\nbad=../escape\nother=https://private.example',
+    BUILD_SUMMARY_STAGE_NAME: 'Playwright tests (preview)',
+  };
+  const initial = buildSummary({ env, checkEvidence: false });
+  assert.deepEqual(initial.stages, []);
+  assert.deepEqual(initial.expected_suites, [
+    { suite: 'preview-smoke', evidence: 'out/smoke/odhin-report/ci-evidence/playwright.json' },
+    { suite: 'preview-functional', evidence: 'out/functional/odhin-report/ci-evidence/playwright.json' },
+  ]);
+  env.BUILD_SUMMARY_STAGE_RESULT = 'FAILURE';
+  assert.deepEqual(buildSummary({ env }).stages, [{ name: 'Playwright tests (preview)', result: 'FAILURE' }]);
+});

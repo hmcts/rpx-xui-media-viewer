@@ -71,16 +71,16 @@ def writeBuildSummary = {
     if (!fileExists('scripts/write-build-summary.cjs')) {
       return
     }
-    def suites = [
-      [suite: 'nightly-smoke', evidence: "${playwrightSmokeOutputRoot}/odhin-report/ci-evidence/playwright.json"],
-      [suite: 'nightly-support', evidence: "${playwrightSupportOutputRoot}/odhin-report/ci-evidence/playwright.json"],
-      [suite: 'nightly-crossbrowser', evidence: "${playwrightCrossbrowserOutputRoot}/odhin-report/ci-evidence/playwright.json"]
-    ]
-    def stages = [[name: 'Nightly Playwright tests', result: currentBuild.currentResult ?: 'SUCCESS']]
+    def suiteRoots = [
+      "nightly-smoke=${playwrightSmokeOutputRoot}",
+      "nightly-support=${playwrightSupportOutputRoot}",
+      "nightly-crossbrowser=${playwrightCrossbrowserOutputRoot}"
+    ].join('\n')
     withEnv([
       'BUILD_SUMMARY_LANE=nightly',
-      "BUILD_SUMMARY_SUITES=${groovy.json.JsonOutput.toJson(suites)}",
-      "BUILD_SUMMARY_STAGES=${groovy.json.JsonOutput.toJson(stages)}"
+      "BUILD_SUMMARY_SUITE_ROOTS=${suiteRoots}",
+      'BUILD_SUMMARY_STAGE_NAME=Nightly Playwright tests',
+      "BUILD_SUMMARY_STAGE_RESULT=${currentBuild.currentResult ?: 'SUCCESS'}"
     ]) {
       steps.sh 'node scripts/write-build-summary.cjs'
     }

@@ -112,13 +112,13 @@ def writeBuildSummary = { String targetEnvironment, String result = null ->
     def roots = targetEnvironment == 'aat' ?
       [smoke: playwrightAatSmokeOutputRoot, functional: playwrightAatFunctionalOutputRoot, support: playwrightAatSupportOutputRoot, crossbrowser: playwrightAatCrossbrowserOutputRoot] :
       [smoke: playwrightPreviewSmokeOutputRoot, functional: playwrightPreviewFunctionalOutputRoot, support: playwrightPreviewSupportOutputRoot, crossbrowser: playwrightPreviewCrossbrowserOutputRoot]
-    def suites = roots.collect { name, root -> [suite: "${targetEnvironment}-${name}", evidence: "${root}/odhin-report/ci-evidence/playwright.json"] }
+    def suiteRoots = roots.collect { name, root -> "${targetEnvironment}-${name}=${root}" }.join('\n')
     def lane = targetEnvironment == 'preview' ? 'pr' : 'master'
-    def stages = result ? [[name: "Playwright tests (${targetEnvironment})", result: result]] : []
     withEnv([
       "BUILD_SUMMARY_LANE=${lane}",
-      "BUILD_SUMMARY_SUITES=${groovy.json.JsonOutput.toJson(suites)}",
-      "BUILD_SUMMARY_STAGES=${groovy.json.JsonOutput.toJson(stages)}"
+      "BUILD_SUMMARY_SUITE_ROOTS=${suiteRoots}",
+      "BUILD_SUMMARY_STAGE_NAME=Playwright tests (${targetEnvironment})",
+      "BUILD_SUMMARY_STAGE_RESULT=${result ?: ''}"
     ]) {
       steps.sh 'node scripts/write-build-summary.cjs'
     }

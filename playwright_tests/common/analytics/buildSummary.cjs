@@ -37,6 +37,17 @@ function sanitizeStages(stages) {
   });
 }
 
+function suitesFromRoots(roots) {
+  return (roots ?? '').split('\n').flatMap((entry) => {
+    const separator = entry.indexOf('=');
+    if (separator <= 0) return [];
+    const suite = entry.slice(0, separator).trim();
+    const root = entry.slice(separator + 1).trim();
+    if (!/^[\w./-]{1,200}$/.test(root)) return [];
+    return [{ suite, evidence: `${root}/odhin-report/ci-evidence/playwright.json` }];
+  });
+}
+
 function sanitizeSuites(suites, { cwd, checkEvidence }) {
   const seen = new Set();
   return (Array.isArray(suites) ? suites : []).slice(0, MAX_SUITES).flatMap((entry) => {
@@ -74,8 +85,10 @@ function buildSummary(input = {}) {
     ...(buildNumber === undefined ? {} : { build_number: buildNumber }),
     ...(/^[0-9a-f]{40}$/.test(commit) ? { commit_sha: commit } : {}),
     lane: resolveLane(env, input.lane),
-    stages: sanitizeStages(input.stages ?? parseJson(env.BUILD_SUMMARY_STAGES, [])),
-    expected_suites: sanitizeSuites(input.suites ?? parseJson(env.BUILD_SUMMARY_SUITES, []), {
+    stages: sanitizeStages(input.stages ?? parseJson(env.BUILD_SUMMARY_STAGES, [
+      { name: env.BUILD_SUMMARY_STAGE_NAME, result: env.BUILD_SUMMARY_STAGE_RESULT },
+    ])),
+    expected_suites: sanitizeSuites(input.suites ?? parseJson(env.BUILD_SUMMARY_SUITES, suitesFromRoots(env.BUILD_SUMMARY_SUITE_ROOTS)), {
       cwd,
       checkEvidence: input.checkEvidence !== false,
     }),
