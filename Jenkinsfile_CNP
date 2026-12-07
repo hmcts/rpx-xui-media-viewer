@@ -245,6 +245,7 @@ env.IDAM_URL = "https://idam-api.aat.platform.hmcts.net"
 env.S2S_URL = "http://rpe-service-auth-provider-aat.service.core-compute-aat.internal"
 env.REDIRECT_URL = "https://xui-media-viewer-aat.service.core-compute-aat.internal/oauth2/callback"
 env.NODE_ENV="TEST"
+env.NO_SKIP_IMG_BUILD = 'true'
 
 def vaultOverrides = [
         'preview' : 'aat',
