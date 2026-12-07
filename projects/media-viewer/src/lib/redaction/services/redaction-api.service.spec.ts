@@ -88,4 +88,13 @@ describe('RedactionApiService', () => {
     expect(req.request.body.searchRedactions[0].page).toBe(1);
     req.flush(bulkRedaction);
   }));
+
+  it('propagates a rejected bulk save to its caller', () => {
+    const failed = jasmine.createSpy('bulk save failed');
+    api.saveBulkRedaction(bulkRedaction).subscribe({ error: failed });
+
+    httpMock.expectOne('/api/markups/search').flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(failed).toHaveBeenCalledOnceWith(jasmine.objectContaining({ status: 500 }));
+  });
 });

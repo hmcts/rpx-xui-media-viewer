@@ -8,6 +8,7 @@ import { reducers } from '../reducers/reducers';
 import { RedactionEffects } from './redaction.effects';
 import { RedactionApiService } from '../../redaction/services/redaction-api.service';
 import { BulkRedaction, Redaction } from '../../redaction/services/redaction.model';
+import { ToolbarEventService } from '../../toolbar/toolbar-event.service';
 
 describe('Redaction Effects', () => {
   let actions$;
@@ -95,13 +96,18 @@ describe('Redaction Effects', () => {
       expect(effects.saveBulkRedaction$).toBeObservable(expected);
     });
 
-    it('should return a SaveBulkRedactionFailure', () => {
+    it('reports the rejected document and releases the busy controls', () => {
+      const toolbar = TestBed.inject(ToolbarEventService);
+      toolbar.redactAllInProgressSubject.next(true);
+      const failure = spyOn(toolbar.bulkRedactionSaveFailed, 'next');
       const action = new redactActions.SaveBulkRedaction(bulkRedaction);
       redactionApi.saveBulkRedaction.and.returnValue(throwError('problem saving redaction'));
       const completion = new redactActions.SaveBulkRedactionFailure('problem saving redaction');
       actions$ = hot('-a', { a: action });
       const expected = cold('-b', { b: completion });
       expect(effects.saveBulkRedaction$).toBeObservable(expected);
+      expect(failure).toHaveBeenCalledOnceWith(redaction.documentId);
+      expect(toolbar.redactAllInProgressSubject.value).toBeFalse();
     });
   });
 
