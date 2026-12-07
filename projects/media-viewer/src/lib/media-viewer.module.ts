@@ -27,7 +27,6 @@ import { reducers } from './store/reducers/reducers';
 import { effects } from './store/effects/index';
 import { BookmarksComponent } from './viewers/pdf-viewer/side-bar/bookmarks/bookmarks.component';
 import { RedactionApiService } from './redaction/services/redaction-api.service';
-import { MutableDivModule } from 'mutable-div';
 import { ConvertibleContentViewerComponent } from './viewers/convertible-content-viewer/convertible-content-viewer.component';
 import { DocumentConversionApiService } from './viewers/convertible-content-viewer/document-conversion-api.service';
 import { IcpPresenterService } from './icp/icp-presenter.service';
@@ -55,7 +54,6 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
     RouterModule,
     StoreModule.forFeature('media-viewer', reducers),
     EffectsModule.forFeature(effects),
-    MutableDivModule,
     CdkTreeModule,
     DragDropModule,
     RpxTranslationModule.forChild()
