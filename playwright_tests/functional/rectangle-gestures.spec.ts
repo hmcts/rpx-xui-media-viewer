@@ -232,3 +232,51 @@ test('selects a multi-box annotation without allowing pointer or keyboard moves'
   await expect(rectangle).toHaveAttribute('style', originalStyle);
   expect(writes).toHaveLength(0);
 });
+
+test('saves a keyboard nudge in document coordinates and reopens the moved annotation', {
+  tag: ['@e2e-functional', '@feature-annotations'],
+}, async ({ mediaViewer, page, context }) => {
+  const original = { ...offPageRectangle, x: 40 };
+  const annotationSet = rectangleGestureAnnotationSet([original]);
+  await mediaViewer.stubAnnotationResponses([annotationSet]);
+  await mediaViewer.openAnnotatedDocument(mediaAssets.pdf);
+  await expect(mediaViewer.loadState.pdfPage(1)).toHaveAttribute('data-loaded', 'true');
+
+  const zoom = 1.25;
+  await mediaViewer.zoom.select(zoom);
+  const rectangle = mediaViewer.annotations.renderedRectangles;
+  await expect(rectangle).toHaveCSS('left', `${original.x * zoom}px`);
+  await rectangle.focus();
+  await expect(rectangle).toBeFocused();
+  await expect(rectangle).toHaveClass(/selected/);
+
+  const writes: unknown[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === annotationPath && request.method() === 'POST') {
+      writes.push(request.postDataJSON());
+    }
+  });
+  const moved = page.waitForResponse(response => new URL(response.url()).pathname === annotationPath && response.request().method() === 'POST');
+  await page.keyboard.press('Shift+ArrowRight');
+  const response = await moved;
+  expect(response.ok()).toBeTruthy();
+  const saved = response.request().postDataJSON();
+  expect(saved.id).toBe(original.annotationId);
+  expect(saved.page).toBe(1);
+  expect(saved.rectangles).toHaveLength(1);
+  const [geometry] = saved.rectangles;
+  expect(geometry).toMatchObject({ id: original.id, annotationId: original.annotationId, x: original.x + 10 / zoom, y: original.y });
+  expect(Math.abs(geometry.width - original.width)).toBeLessThan(1);
+  expect(Math.abs(geometry.height - original.height)).toBeLessThan(1);
+  await expect(rectangle).toBeFocused();
+
+  const reopenedPage = await context.newPage();
+  const reopened = new MediaViewerPage(reopenedPage);
+  await reopened.stubAnnotationResponses([annotationSet]);
+  await reopened.stubRotationResponses();
+  await reopened.openAnnotatedDocument(mediaAssets.pdf);
+  await expect(reopened.loadState.pdfPage(1)).toHaveAttribute('data-loaded', 'true');
+  await expect(reopened.zoom.zoomSelect).toHaveValue('1');
+  await expect(reopened.annotations.renderedRectangles).toHaveCSS('left', `${original.x + 10 / zoom}px`);
+  expect(writes).toEqual([saved]);
+});
