@@ -29,6 +29,10 @@ test('keeps path only and masks long identifiers', () => {
     '/documents/:id/binary'
   );
   assert.equal(redactUrlPath('/documents/123e4567-e89b-12d3-a456-426614174000'), '/documents/:id');
+  assert.equal(redactUrlPath('/api/cases/Ab12Cd34Ef56'), '/api/cases/:id');
+  assert.equal(redactUrlPath('/api/cases/Ab12%43d34Ef56'), '/api/cases/:id');
+  assert.equal(redactUrlPath('/documents/opaqueDocumentReferenceABCDEF012345'), '/documents/:id');
+  assert.equal(redactUrlPath('/api/v2/user/details'), '/api/v2/user/details');
 });
 
 test('names the logical service from the path', () => {
