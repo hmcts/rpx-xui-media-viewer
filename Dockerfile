@@ -25,7 +25,8 @@ WORKDIR ${WORKDIR}
 
 COPY --chown=hmcts:hmcts .yarn/ ./.yarn/
 COPY --chown=hmcts:hmcts package.json yarn.lock .yarnrc.yml ./
-RUN yarn install
+# Remove downloaded archives before they become part of the image layer.
+RUN yarn install && yarn cache clean
 
 COPY --chown=hmcts:hmcts projects/media-viewer/.yarn/ ./projects/media-viewer/.yarn/
 COPY --chown=hmcts:hmcts projects/media-viewer/package.json projects/media-viewer/yarn.lock projects/media-viewer/.yarnrc.yml ./projects/media-viewer/
@@ -34,7 +35,6 @@ RUN cd projects/media-viewer && yarn install
 COPY --chown=hmcts:hmcts ./ /opt/app/
 
 RUN yarn setup \
-  && yarn cache clean \
   && cd projects/media-viewer \
   && yarn cache clean
 
