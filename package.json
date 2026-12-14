@@ -116,7 +116,7 @@
   "resolutions": {
     "puppeteer/ws": "^8.21.1",
     "synp/lodash": "^4.18.1",
-    "request/form-data": "^2.5.6",
+    "request/form-data": "^2.5.7",
     "request/qs": "^6.17.1",
     "axios@npm:^0.24.0": "npm:1.21.1",
     "minimatch@npm:^10.2.2": "npm:minimatch@11.0.10"
