@@ -9,7 +9,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@hmcts/media-viewer@workspace:."
   dependencies:
-    "@swimlane/ngx-datatable": "npm:^23.0.1"
+    "@swimlane/ngx-datatable": "npm:23.0.1"
     "@types/uuid": "npm:^10.0.0"
     moment-timezone: "npm:^0.6.2"
     pdfjs-dist: "npm:^4.10.38"
@@ -149,7 +149,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@swimlane/ngx-datatable@npm:^23.0.1":
+"@swimlane/ngx-datatable@npm:23.0.1":
   version: 23.0.1
   resolution: "@swimlane/ngx-datatable@npm:23.0.1"
   dependencies:
