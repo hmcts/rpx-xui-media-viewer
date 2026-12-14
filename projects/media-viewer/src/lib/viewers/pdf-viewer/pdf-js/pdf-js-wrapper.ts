@@ -53,7 +53,7 @@ export class PdfJsWrapper {
       this.sendSearchDetails(event);
     });
     this.pdfViewer.eventBus.on('updatefindmatchescount', event => {
-      const result = { ...event.matchesCount, isPrevious: event?.source?.state?.findPrevious } as SearchResultsCount
+      const result = { ...event.matchesCount, isPrevious: event?.source?.state?.findPrevious, searchTerm: event?.source?.state?.query } as SearchResultsCount;
       this.toolbarEvents.searchResultsCountSubject.next(result);
     });
     this.zoomValue = 1;
@@ -66,10 +66,11 @@ export class PdfJsWrapper {
 
   sendSearchDetails(event: any) {
     if (event.state !== FindState.PENDING) {
-      const result = { ...event.matchesCount, isPrevious: event?.source?.state?.findPrevious } as SearchResultsCount
+      const result = { ...event.matchesCount, isPrevious: event?.source?.state?.findPrevious, searchTerm: event.rawQuery } as SearchResultsCount;
       this.toolbarEvents.searchResultsCountSubject.next(result);
       if (event?.source?.selected?.pageIdx !== -1 && event.matchesCount.total > 0) {
         this.toolbarEvents.redactionSerachSubject.next({
+          searchTerm: result.searchTerm,
           page: event?.source?.selected?.pageIdx,
           matchedIndex: event?.source?.selected?.matchIdx,
           matchesCount: event.matchesCount.total

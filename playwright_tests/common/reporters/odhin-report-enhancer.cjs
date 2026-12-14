@@ -131,24 +131,6 @@ function injectEnhancerStyles(root) {
   head.appendChild(
     parse(`
 <style id="odhin-enhancer-styles">
-  .odhin-dashboard-stack {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 0;
-    align-self: stretch;
-    height: 100%;
-  }
-
-  .odhin-dashboard-stack > .dashboard-block {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .odhin-dashboard-stack > .dashboard-block .odhin-table {
-    flex: 1 1 auto;
-  }
-
   #odhin-feature-summary .odhin-feature-overview-layout {
     display: grid;
     grid-template-columns: clamp(220px, 26%, 340px) minmax(0, 1fr);
@@ -477,44 +459,6 @@ function injectEnhancerStyles(root) {
   }
 </style>`)
   );
-}
-
-function dashboardBlockTitle(column) {
-  return column.querySelector('.info-box-header')?.text.trim() ?? '';
-}
-
-function rebalanceTopDashboardColumns(root) {
-  const columns = root.querySelectorAll('.col-12.col-xl-6');
-  const runInfoColumn = columns.find((column) => dashboardBlockTitle(column) === 'Run info');
-  const globalSummaryColumn = columns.find((column) => dashboardBlockTitle(column) === 'Global Summary');
-  const featureOverviewColumn = columns.find((column) => dashboardBlockTitle(column) === 'Feature Overview');
-  const projectsSummaryColumn = columns.find((column) => dashboardBlockTitle(column) === 'Projects Summary');
-
-  if (!runInfoColumn || !globalSummaryColumn || !featureOverviewColumn || !projectsSummaryColumn) {
-    return;
-  }
-
-  const parent = runInfoColumn.parentNode;
-  if (
-    !parent ||
-    parent !== globalSummaryColumn.parentNode ||
-    parent !== featureOverviewColumn.parentNode ||
-    parent !== projectsSummaryColumn.parentNode
-  ) {
-    return;
-  }
-
-  const leftStack = parse(
-    `<div class="col-12 col-xl-6 odhin-dashboard-stack">${runInfoColumn.innerHTML}${featureOverviewColumn.innerHTML}</div>`
-  );
-  const rightStack = parse(
-    `<div class="col-12 col-xl-6 odhin-dashboard-stack">${globalSummaryColumn.innerHTML}${projectsSummaryColumn.innerHTML}</div>`
-  );
-
-  runInfoColumn.replaceWith(leftStack);
-  globalSummaryColumn.replaceWith(rightStack);
-  featureOverviewColumn.remove();
-  projectsSummaryColumn.remove();
 }
 
 function buildFeatureOverviewBlock(featureStats) {
@@ -1436,17 +1380,50 @@ function injectPerfettoResultsTab(root, perfettoFiles, perfettoHrefPrefix = '../
   body.insertAdjacentHTML('beforeend', `<div id="TabPerfetto" style="display: none" class="main-tabcontent"><div class="container-fluid text-center mt-3 mb-5"><div class="row ms-3 me-3"><div class="col-12"><div class="mt-3 mb-3 odhin-thin-border dashboard-block"><div class="info-box-header">Perfetto Results</div><p class="text-secondary-emphasis small mb-3 ps-4">Open the suite-local timeline to inspect test names, statuses, workers and durations.</p><ul>${links}</ul></div></div></div></div></div>`);
 }
 
+function applyReportPresentation(root) {
+  const head = root.querySelector('head');
+  if (!head || !root.querySelector('#TabDashboard, #TabTests')) {
+    return false;
+  }
+
+  const viewport = head.querySelector('meta[name="viewport"]');
+  if (viewport) {
+    viewport.setAttribute('content', 'width=device-width, initial-scale=1');
+  } else {
+    head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width, initial-scale=1">');
+  }
+
+  let body = root.querySelector('body');
+  if (!body) {
+    const html = head.parentNode;
+    const content = html.childNodes.filter((node) => node !== head);
+    html.insertAdjacentHTML('beforeend', '<body></body>');
+    body = html.querySelector('body');
+    content.forEach((node) => body.appendChild(node));
+  }
+  body.setAttribute('id', 'body-content');
+
+  if (!head.querySelector('#media-viewer-report-theme')) {
+    const css = fs.readFileSync(path.join(__dirname, 'presentation', 'report.css'), 'utf8');
+    head.insertAdjacentHTML('beforeend', `<style id="media-viewer-report-theme">${css}</style>`);
+  }
+  if (!body.querySelector('#media-viewer-report-ui')) {
+    const script = fs.readFileSync(path.join(__dirname, 'presentation', 'report.js'), 'utf8');
+    body.insertAdjacentHTML('beforeend', `<script id="media-viewer-report-ui">${script}</script>`);
+  }
+  return true;
+}
+
 function enhanceDashboardHtml(html, featureStats, evidenceEntries = [], perfettoFiles = [], perfettoHrefPrefix = '../test-results') {
   const htmlWithDefaultTestRows = defaultTestListRowsPerPage(html);
   const normalizedStats = normalizeFeatureStats(featureStats);
   const normalizedEvidenceEntries = normalizeEvidenceEntries(evidenceEntries);
   const coverageInventory = readCoverageInventory();
   const hasDashboardAccessibilityEvidence = htmlWithDefaultTestRows.includes('id="odhin-accessibility-evidence"');
-  if (!normalizedStats.length && !normalizedEvidenceEntries.length && !hasDashboardAccessibilityEvidence && !coverageInventory && !perfettoFiles.length) {
-    return htmlWithDefaultTestRows;
-  }
-
   const root = parse(htmlWithDefaultTestRows);
+  if (!normalizedStats.length && !normalizedEvidenceEntries.length && !hasDashboardAccessibilityEvidence && !coverageInventory && !perfettoFiles.length) {
+    return applyReportPresentation(root) ? root.toString() : htmlWithDefaultTestRows;
+  }
   injectEnhancerStyles(root);
   removeDashboardAccessibilityEvidence(root);
   removeAccessibilityTableEnhancements(root);
@@ -1454,7 +1431,6 @@ function enhanceDashboardHtml(html, featureStats, evidenceEntries = [], perfetto
   if (normalizedStats.length) {
     replaceDashboardBlock(root, 'Files Summary', buildFeatureOverviewBlock(normalizedStats));
     removeDuplicateFeatureStatusBlock(root);
-    rebalanceTopDashboardColumns(root);
     stripLegacyFileChartArtifacts(root);
   }
 
@@ -1464,6 +1440,7 @@ function enhanceDashboardHtml(html, featureStats, evidenceEntries = [], perfetto
   injectAccessibilityIssueSummary(root, normalizedEvidenceEntries);
   injectAccessibilityIssueFilters(root, normalizedEvidenceEntries);
   injectAccessibilityIssueColumns(root, normalizedEvidenceEntries);
+  applyReportPresentation(root);
   injectPerfettoResultsTab(root, perfettoFiles, perfettoHrefPrefix);
 
   return root.toString();
@@ -1516,9 +1493,6 @@ function enhanceGeneratedReport(outputFolder, featureStats) {
   const perfettoHrefPrefix = artifactBaseUrl
     ? `${artifactBaseUrl}/artifact/${path.relative(process.cwd(), testResultsFolder).split(path.sep).join('/')}`
     : '../test-results';
-  if (!normalizedStats.length && !normalizeEvidenceEntries(evidenceEntries).length && !readCoverageInventory() && !perfettoFiles.length) {
-    return;
-  }
 
   const reportFiles = fs.readdirSync(outputFolder).filter((fileName) => fileName.toLowerCase().endsWith('.html'));
 

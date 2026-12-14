@@ -1,3 +1,4 @@
+import type { Response } from '@playwright/test';
 import { expect, mediaAssets, redactionsTest as test } from '../fixtures/mediaViewerTest';
 
 test.describe('Redaction', () => {
@@ -153,6 +154,53 @@ test.describe('Redaction', () => {
       expect(redaction.rectangles[0].height).toBeGreaterThan(0);
     }
     await expect(mediaViewer.redactions.markers).toHaveCount(searchResultCount);
+  });
+
+  test('preserves saved markers and retries bulk redaction after a rejected save', { tag: ['@e2e-functional', '@feature-redaction'] }, async ({ mediaViewer, page }) => {
+    let attempts = 0;
+    await page.route('**/api/markups/search', async route => {
+      if (route.request().method() !== 'POST' || ++attempts > 1) {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({ status: 500, json: { message: 'Synthetic bulk save failure' } });
+    });
+    await mediaViewer.goto();
+    await mediaViewer.enableRedactions();
+    await mediaViewer.loadDocument(mediaAssets.pdf.url, 'playwright-redaction-retry-case', mediaAssets.pdf.contentType);
+    await mediaViewer.openRedactions();
+    await mediaViewer.redactions.drawOnPage(mediaViewer.loadState.pdfPage(1));
+    await expect(mediaViewer.redactions.markers).toHaveCount(1);
+
+    await mediaViewer.redactions.openSearch();
+    await mediaViewer.redactions.searchInput.fill('Trace-based');
+    await mediaViewer.redactions.searchButton.click();
+    await expect(mediaViewer.redactions.searchResults).toContainText(/results founds/);
+    const resultCount = Number((await mediaViewer.redactions.searchResults.textContent())?.match(/(\d+)\s+results founds/)?.[1]);
+    expect(resultCount).toBeGreaterThan(0);
+
+    const bulkSave = (response: Response) =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/markups/search';
+    const firstSave = page.waitForResponse(bulkSave);
+    await mediaViewer.redactions.redactAllButton.click();
+    expect((await firstSave).status()).toBe(500);
+    await expect(mediaViewer.redactions.markers).toHaveCount(1);
+    await expect(mediaViewer.redactions.searchButton).toBeEnabled();
+    const error = page.getByRole('alert').filter({ hasText: 'Redactions could not be saved. Try again.' });
+    await expect(error).toBeInViewport({ ratio: 1 });
+    await expect(mediaViewer.redactions.redactAllButton).toBeEnabled();
+
+    const retried = page.waitForResponse(bulkSave);
+    await mediaViewer.redactions.redactAllButton.click();
+    const retryResponse = await retried;
+    expect(retryResponse.ok()).toBeTruthy();
+    const { searchRedactions } = retryResponse.request().postDataJSON() as { searchRedactions: Array<{ documentId: string; redactionId: string }> };
+    expect(searchRedactions).toHaveLength(resultCount);
+    expect(new Set(searchRedactions.map(marker => marker.redactionId)).size).toBe(resultCount);
+    expect(searchRedactions.every(marker => marker.documentId === mediaAssets.pdf.url)).toBeTruthy();
+    await expect(mediaViewer.redactions.markers).toHaveCount(resultCount + 1);
+    await expect(error).toHaveCount(0);
+    expect(attempts).toBe(2);
   });
 
   test('redacts selected text and removes the persisted marker', { tag: ['@e2e-functional', '@feature-redaction'] }, async ({ mediaViewer, page }) => {

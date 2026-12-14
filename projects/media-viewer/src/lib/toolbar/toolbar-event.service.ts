@@ -17,6 +17,7 @@ export interface SearchOperation {
   reset: boolean;
 }
 export interface SearchResultsCount {
+  searchTerm?: string;
   current: number;
   total: number;
   isPrevious: boolean;
@@ -64,6 +65,7 @@ export class ToolbarEventService {
   public readonly redactWholePage = new Subject<void>();
   public readonly redactionSerachSubject = new Subject<RedactionSearch>();
   public readonly redactAllInProgressSubject = new BehaviorSubject(false);
+  public readonly bulkRedactionSaveFailed = new Subject<string>();
   public readonly openRedactionSearch = new BehaviorSubject<SearchMode | null>(null);
 
   public readonly sidebarOpen = new BehaviorSubject(false);
