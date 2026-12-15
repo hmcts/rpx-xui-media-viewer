@@ -2,10 +2,14 @@ import { expect, mediaAssets, test } from '../fixtures/mediaViewerTest';
 
 test.describe('Document loading and media types', () => {
   test('loads an image fixture and confirms the rendered media state', { tag: ['@e2e-functional', '@feature-document-loading'] }, async ({ mediaViewer }) => {
-    await mediaViewer.openDocument(mediaAssets.image);
+    await mediaViewer.goto();
+    await expect(mediaViewer.loadState.successMessage).toBeHidden();
 
+    await Promise.all([
+      expect(mediaViewer.loadState.successMessage).toBeVisible(),
+      mediaViewer.loadDocument(mediaAssets.image.url, 'standalone-media-viewer-fixture', mediaAssets.image.contentType)
+    ]);
     await expect(mediaViewer.loadState.image).toBeVisible();
-    await expect(mediaViewer.loadState.successMessage).toBeVisible();
   });
 
   test('replaces a rendered PDF with a second PDF and exposes its page contract', { tag: ['@e2e-functional', '@feature-document-loading'] }, async ({ mediaViewer }) => {

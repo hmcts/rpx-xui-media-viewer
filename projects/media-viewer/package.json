@@ -1,6 +1,6 @@
 {
   "name": "@hmcts/media-viewer",
-  "version": "4.2.49-5630.1",
+  "version": "4.2.50-5630.1",
   "description": "Media Viewer",
   "keywords": [
     "Angular",
@@ -17,7 +17,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@swimlane/ngx-datatable": "^23.0.1",
+    "@swimlane/ngx-datatable": "23.0.1",
     "moment-timezone": "^0.6.2",
     "pdfjs-dist": "^4.10.38",
     "socket.io-client": "^4.8.4",
@@ -36,7 +36,7 @@
     "@ngrx/store": "^20",
     "@ngrx/store-devtools": "^20",
     "ngx-chips": "3.0.0",
-    "rpx-xui-translation": "1.2.19-5630.1",
+    "rpx-xui-translation": "1.2.19-5630.2",
     "rxjs": "^7.8.2"
   },
   "resolutions": {
