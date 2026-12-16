@@ -1,8 +1,7 @@
 <div *ngIf="editable; else nonEditable">
   <div #rectElement
+       mvMutableRectangle
        class="rectangle"
-       draggable
-       resizable
        mvKeyboardBoxMove
        [tabindex]="rectangleTabIndex"
        [ngClass]="{ 'selected': selected, 'grabNDrag': enableGrabNDrag }"
@@ -11,8 +10,6 @@
        [style.height]="height + 'px'"
        [style.left]="left + 'px'"
        [style.top]="top + 'px'"
-       [rotate]="0"
-       [selected]="selected"
        [movementBounds]="movementBounds"
        (click)="onClick()"
        (focus)="onFocus()"
@@ -20,6 +17,7 @@
        (stopped)="onUpdate(rectElement)"
        (keyboardMovingChange)="onKeyboardMovingChange($event)"
        (boxDelete)="onDelete()">
+    <mv-resize-handles *ngIf="selected && !enableGrabNDrag"></mv-resize-handles>
   </div>
 </div>
 <ng-template #nonEditable>

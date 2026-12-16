@@ -26,14 +26,31 @@ export class KeyboardBoxMoveDirective implements OnDestroy {
   private moveSubject = new Subject<void>();
   private moveSubscription: Subscription;
   private isMoving = false;
+  private pointerActive = false;
 
   constructor() {
     this.moveSubscription = this.moveSubject
       .pipe(debounceTime(500))
       .subscribe(() => {
-        this.setMoving(false);
-        this.emitStoppedEvent();
+        if (!this.pointerActive && this.isMoving) {
+          this.setMoving(false);
+          this.emitStoppedEvent();
+        }
       });
+  }
+
+  beginPointerEdit(): void {
+    this.pointerActive = true;
+  }
+
+  endPointerEdit(cancelled: boolean): void {
+    this.pointerActive = false;
+    if (this.isMoving) {
+      this.setMoving(false);
+      if (cancelled) {
+        this.emitStoppedEvent();
+      }
+    }
   }
 
   ngOnDestroy(): void {
@@ -48,7 +65,9 @@ export class KeyboardBoxMoveDirective implements OnDestroy {
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       event.stopPropagation();
-      this.boxDelete.emit();
+      if (!this.pointerActive) {
+        this.boxDelete.emit();
+      }
       return;
     }
 
@@ -59,7 +78,9 @@ export class KeyboardBoxMoveDirective implements OnDestroy {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      this.moveBox(event);
+      if (!this.pointerActive) {
+        this.moveBox(event);
+      }
     }
   }
 

@@ -16,7 +16,7 @@ const accessibilitySpecPattern = 'playwright_tests/accessibility/**/*.spec.ts';
 const maxWorkerCount = 64;
 const defaultFunctionalWorkerCount = 7;
 const defaultExternalServiceContractWorkerCount = 1;
-const knownExternalDefectTags = /@defect-EXUI-(4961|5122|5123|5124)/;
+const knownExternalDefectTags = /@defect-EXUI-(4961|5123|5124)/;
 const includeKnownDefectTests = process.env.PLAYWRIGHT_INCLUDE_KNOWN_DEFECTS === 'true';
 const runExternalServiceContracts = process.env.PLAYWRIGHT_RUN_EXTERNAL_SERVICE_CONTRACTS === 'true';
 
@@ -179,6 +179,11 @@ const resolveReporters = (env: EnvMap, workerCount: number): ReporterDescription
       { outputFile: env.PLAYWRIGHT_JSON_OUTPUT ?? `${env.PLAYWRIGHT_REPORT_FOLDER ?? `${defaultOutputRoot}/odhin-report`}/ci-evidence/playwright.json` },
     ]);
   }
+  // Test ledger: one line per test attempt, passes included, beside playwright.json. Always registered; it fails open.
+  reporters.push([
+    './playwright_tests/common/reporters/test-ledger.reporter.cjs',
+    { outputFolder: env.PLAYWRIGHT_REPORT_FOLDER ?? `${defaultOutputRoot}/odhin-report`, repository: 'rpx-xui-media-viewer' },
+  ]);
   return reporters;
 };
 
