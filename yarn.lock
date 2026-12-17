@@ -6561,14 +6561,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:0.34.0":
-  version: 0.34.0
-  resolution: "axios@npm:0.34.0"
+"axios@npm:0.36.0":
+  version: 0.36.0
+  resolution: "axios@npm:0.36.0"
   dependencies:
-    follow-redirects: "npm:^1.15.4"
-    form-data: "npm:^4.0.4"
-    proxy-from-env: "npm:^1.1.0"
-  checksum: 10/ea12eb0dd038a574f9fac0b986f5157fbe210716e726accc0367bfbed6aa0eedb6ed4428cb693047c61919494f56466810d75ea46744cf89307469a17587e160
+    follow-redirects: "npm:^1.16.2"
+    form-data: "npm:^4.0.6"
+  checksum: 10/7c8436380085c7dcbaf3e99a7c78a2ec5f885f1611b7a545f4a6e5dce07f886b6fb44e7da6d16501261f1d140814dcef9aaeaefb047b62a7cfa4ccc092a39c7b
   languageName: node
   linkType: hard
 
@@ -9574,7 +9573,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"follow-redirects@npm:^1.0.0, follow-redirects@npm:^1.15.4, follow-redirects@npm:^1.16.2":
+"follow-redirects@npm:^1.0.0, follow-redirects@npm:^1.16.2":
   version: 1.16.3
   resolution: "follow-redirects@npm:1.16.3"
   peerDependenciesMeta:
@@ -9624,7 +9623,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"form-data@npm:^4.0.4, form-data@npm:^4.0.5, form-data@npm:^4.0.6":
+"form-data@npm:^4.0.5, form-data@npm:^4.0.6":
   version: 4.0.6
   resolution: "form-data@npm:4.0.6"
   dependencies:
