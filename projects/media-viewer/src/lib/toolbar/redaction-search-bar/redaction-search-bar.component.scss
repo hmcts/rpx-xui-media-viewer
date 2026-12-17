@@ -6,7 +6,9 @@
 
 .redaction-search-bar {
   width: 20rem;
-  left: 73%;
+  max-width: 100%;
+  left: auto;
+  right: 0;
   top: 2%;
 }
 

@@ -49,6 +49,20 @@ test('capability summary reports whether a contract runs by default', () => {
   assert.match(html, /Runs by default/);
 });
 
+test('applies the responsive presentation to native reports without duplicating it', () => {
+  const input = '<html><head><meta name="viewport" content="width=1280"></head>' +
+    '<div id="TabDashboard"><div class="container-fluid"><div class="row">Dashboard content</div></div></div></html>';
+  const first = __test__.enhanceDashboardHtml(input, []);
+  const second = __test__.enhanceDashboardHtml(first, []);
+
+  assert.match(second, /<body id="body-content"><div id="TabDashboard">/);
+  assert.match(second, /width=device-width, initial-scale=1/);
+  assert.equal((second.match(/name="viewport"/g) || []).length, 1);
+  assert.match(second, /Dashboard content/);
+  assert.equal((second.match(/id="media-viewer-report-theme"/g) || []).length, 1);
+  assert.equal((second.match(/id="media-viewer-report-ui"/g) || []).length, 1);
+});
+
 test('links suite-local Perfetto timelines from the generated Odhín report', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-odhin-'));
   const outputFolder = path.join(root, 'odhin-report');

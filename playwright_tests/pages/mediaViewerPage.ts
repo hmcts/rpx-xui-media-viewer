@@ -57,7 +57,7 @@ export class MediaViewerPage {
     this.comments = new CommentsPanel(page);
     this.bookmarks = new Bookmarks(page);
     this.annotations = new Annotations(page);
-    this.redactions = new Redactions(page);
+    this.redactions = new Redactions(page, this.loadState.successMessage);
     this.indexOutline = new IndexOutline(page);
   }
 

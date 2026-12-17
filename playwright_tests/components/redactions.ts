@@ -17,7 +17,10 @@ export class Redactions {
   readonly contextToolbar: Locator;
   readonly viewer: Locator;
 
-  constructor(private readonly page: Page) {
+  constructor(
+    private readonly page: Page,
+    private readonly documentLoadSuccess: Locator
+  ) {
     this.toolbar = page.locator('mv-redaction-toolbar');
     this.drawBoxButton = this.toolbar.getByRole('button', { name: 'Draw a box' });
     this.redactPageButton = this.toolbar.getByRole('button', { name: 'Redact page' });
@@ -51,6 +54,8 @@ export class Redactions {
     await this.redactTextButton.click();
     const text = this.page.locator('.textLayer span').filter({ hasText: 'Brendan Eich' });
     await text.waitFor({ state: 'visible' });
+    // The demo banner shifts the text layer when it disappears.
+    await this.documentLoadSuccess.waitFor({ state: 'hidden' });
     const selectedText = await text.textContent();
     if (!selectedText) throw new Error('PDF fixture text was not available for redaction selection');
     const bounds = await text.boundingBox();
