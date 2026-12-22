@@ -7,7 +7,7 @@ import { RouterModule } from '@angular/router';
 
 import { MutableDivModule } from './mutable-div/mutable-div.module';
 import { TagInputModule } from 'ngx-chips';
-import { NgxDatatableModule } from '@swimlane/ngx-datatable';
+import { NgxDatatableModule } from '@siemens/ngx-datatable';
 
 import { AnnotationApiService } from './services/annotation-api/annotation-api.service';
 import { AnnotationViewComponent } from './annotation-set/annotation-view/annotation-view.component';
