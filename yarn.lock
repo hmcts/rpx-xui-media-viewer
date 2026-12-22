@@ -3035,7 +3035,7 @@ __metadata:
     "@ngrx/store": "npm:^20.1.0"
     "@ngrx/store-devtools": "npm:^20"
     "@playwright/test": "npm:1.66.0"
-    "@swimlane/ngx-datatable": "npm:23.0.1"
+    "@siemens/ngx-datatable": "npm:24.3.3"
     "@types/jasmine": "npm:~5.1.0"
     "@types/lodash": "npm:4.17.28"
     "@types/node": "npm:^24.0.0"
@@ -5194,6 +5194,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@siemens/ngx-datatable@npm:24.3.3":
+  version: 24.3.3
+  resolution: "@siemens/ngx-datatable@npm:24.3.3"
+  dependencies:
+    tslib: "npm:^2.3.0"
+  peerDependencies:
+    "@angular/common": ">=19.0.0"
+    "@angular/core": ">=19.0.0"
+    "@angular/platform-browser": ">=19.0.0"
+    rxjs: ^7.8.1
+  checksum: 10/19d003d7fb5e5d9e2f31c7a33a4a0ce787312ed22884a87a451b83b0fb21fe56feff1c9f4e78e7f6e85698dc31d81099898b57b161894a1950e9ba7220df94b2
+  languageName: node
+  linkType: hard
+
 "@sigstore/bundle@npm:^4.0.0":
   version: 4.0.0
   resolution: "@sigstore/bundle@npm:4.0.0"
@@ -5256,20 +5270,6 @@ __metadata:
   version: 3.1.2
   resolution: "@socket.io/component-emitter@npm:3.1.2"
   checksum: 10/89888f00699eb34e3070624eb7b8161fa29f064aeb1389a48f02195d55dd7c52a504e52160016859f6d6dffddd54324623cdd47fd34b3d46f9ed96c18c456edc
-  languageName: node
-  linkType: hard
-
-"@swimlane/ngx-datatable@npm:23.0.1":
-  version: 23.0.1
-  resolution: "@swimlane/ngx-datatable@npm:23.0.1"
-  dependencies:
-    tslib: "npm:^2.0.0"
-  peerDependencies:
-    "@angular/common": 18.x || 19.x || 20.x
-    "@angular/core": 18.x || 19.x || 20.x
-    "@angular/platform-browser": 18.x || 19.x || 20.x
-    rxjs: 7.x
-  checksum: 10/4768d437581984afcf98010d1a3e396648f8878d572e37b4e1a7847f09ace82ed3d0063e7679289f12fc79165645233d80fa92ecf7997ff556c95c7792698419
   languageName: node
   linkType: hard
 
