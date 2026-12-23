@@ -178,13 +178,16 @@ test('resizes a saved off-page annotation and reopens it with the fixed edge ins
   await rectangle.click();
   await expect(rectangle).toHaveClass(/selected/);
   await expect(mediaViewer.loadState.pdfCanvas(1)).toBeVisible();
+  await expect(mediaViewer.loadState.pdfCanvas(1)).toHaveAttribute('width', /^[1-9]\d*$/);
+  await expect(mediaViewer.loadState.pdfCanvas(1)).toHaveAttribute('height', /^[1-9]\d*$/);
   const handle = rectangle.locator('.BOTTOM-RIGHT');
   await expect(handle).toBeVisible();
   const zoom = Number(await mediaViewer.zoom.selectedValue());
   expect(zoom).toBeGreaterThan(0);
 
   const resized = page.waitForResponse(response => new URL(response.url()).pathname === annotationPath && response.request().method() === 'POST');
-  const dx = 20;
+  // Move beyond the fixture's 20px off-page offset so the clamped rectangle changes size.
+  const dx = 30;
   await dragRectangleTarget(page, handle, { x: dx, y: 0 });
   const response = await resized;
   expect(response.ok()).toBeTruthy();
