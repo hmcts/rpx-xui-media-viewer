@@ -138,9 +138,9 @@
     "bn.js": "^5.2.3",
     "immutable": "^5.1.9",
     "axios@^0.24.0": "0.36.0",
-    "minimatch@npm:^10.2.2": "npm:minimatch@11.0.13",
-    "minimatch@npm:^10.2.6": "npm:minimatch@11.0.13",
-    "minimatch@npm:^10.2.4": "npm:minimatch@11.0.13"
+    "minimatch@npm:^10.2.2": "npm:minimatch@11.0.22",
+    "minimatch@npm:^10.2.6": "npm:minimatch@11.0.22",
+    "minimatch@npm:^10.2.4": "npm:minimatch@11.0.22"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "20.3.42",
