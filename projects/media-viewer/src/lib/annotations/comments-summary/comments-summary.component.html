@@ -9,6 +9,31 @@
   >
     <div id="comment-container" class="comment-container" #commentContainer>
       <h2 class="govuk-heading-m">{{ title }}</h2>
+      <div
+        *ngIf="showFilters && filterErrors.length"
+        #errorSummary
+        class="govuk-error-summary"
+        role="alert"
+        aria-labelledby="comment-filter-error-summary-title"
+        tabindex="-1"
+      >
+        <h2
+          id="comment-filter-error-summary-title"
+          class="govuk-error-summary__title"
+        >
+          {{ "There is a problem" | rpxTranslate }}
+        </h2>
+        <div class="govuk-error-summary__body">
+          <ul class="govuk-list govuk-error-summary__list">
+            <li *ngFor="let error of filterErrors">
+              <a
+                [attr.href]="'#' + error.inputId"
+                (click)="focusDateInput(error.inputId, $event)"
+              >{{ error.message | rpxTranslate }}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
       <ng-container *ngIf="comments$ | async as comments">
         <ng-container *ngIf="comments.length">
           <button
@@ -39,7 +64,7 @@
                     [formGroup]="filtersFg.controls['dateRangeFrom']"
                     [errorMessage]="{
                       isInvalid: !fromFilterValid,
-                      messages: ['From date is required']
+                      messages: [fromFilterError]
                     }"
                   ></mv-gov-uk-date>
                 </div>
@@ -49,7 +74,7 @@
                     [formGroup]="filtersFg.controls['dateRangeTo']"
                     [errorMessage]="{
                       isInvalid: !toFilterValid,
-                      messages: ['To date is required']
+                      messages: [toFilterError]
                     }"
                   ></mv-gov-uk-date>
                 </div>

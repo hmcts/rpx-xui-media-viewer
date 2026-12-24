@@ -6,6 +6,7 @@ import { Subscription, BehaviorSubject, Subject } from 'rxjs';
 import { ToolbarEventService } from '../../../../toolbar/toolbar-event.service';
 import { HighlightCreateService } from '../highlight-create/highlight-create.service';
 import { BoxHighlightCreateComponent } from './box-highlight-create.component';
+import { KeyboardBoxDrawDirective } from './keyboard-box-draw.directive';
 
 describe('BoxHighlightCreateComponent', () => {
   let component: BoxHighlightCreateComponent;
@@ -20,7 +21,7 @@ describe('BoxHighlightCreateComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
-      declarations: [BoxHighlightCreateComponent],
+      declarations: [BoxHighlightCreateComponent, KeyboardBoxDrawDirective],
       providers: [
         {
           provide: ToolbarEventService,

@@ -1,8 +1,10 @@
 <div class="outlineItem">
-  <div *ngIf="outline.items.length > 0"
+  <button *ngIf="outline.items.length > 0"
+       type="button"
        [ngClass]="{ 'outlineItemToggler': true, 'outlineItemsHidden': !showOutlineItems }"
-       (click)="toggleOutline()"
-       (keyup.enter)="toggleOutline()" tabindex="0"></div>
+       [attr.aria-label]="'Toggle section: ' + outline.title"
+       [attr.aria-expanded]="showOutlineItems"
+       (click)="toggleOutline()"></button>
   <a (click)="goToDestination(outline?.dest)"
      (keyup.enter)="goToDestination(outline?.dest)"
      [style.font-weight]="outline.bold ? 'bold' : ''"

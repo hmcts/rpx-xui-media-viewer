@@ -161,26 +161,61 @@ test.describe('Media Viewer unified accessibility audit @accessibility @a11y @wa
   });
 
   test('PDF populated bookmarks panel state is accessible', async ({ page, mediaViewer }, testInfo) => {
-    await mediaViewer.bookmarks.stubApi([{
-      id: 'accessibility-bookmark',
-      documentId: 'standalone-media-viewer-fixture',
-      name: 'Accessibility bookmark',
-      pageNumber: 0,
-      xCoordinate: 10,
-      yCoordinate: 10,
-      children: [],
-      previous: null,
-      parent: null,
-      index: 0,
-    }]);
+    await mediaViewer.bookmarks.stubApi([
+      {
+        id: 'accessibility-bookmark',
+        documentId: 'standalone-media-viewer-fixture',
+        name: 'Accessibility bookmark',
+        pageNumber: 0,
+        xCoordinate: 10,
+        yCoordinate: 10,
+        children: [],
+        previous: null,
+        parent: null,
+        index: 0,
+      },
+      {
+        id: 'accessibility-bookmark-second',
+        documentId: 'standalone-media-viewer-fixture',
+        name: 'Second accessibility bookmark',
+        pageNumber: 0,
+        xCoordinate: 20,
+        yCoordinate: 20,
+        children: [],
+        previous: 'accessibility-bookmark',
+        parent: null,
+        index: 1,
+      },
+    ]);
     await mediaViewer.openDocument(mediaAssets.pdf);
     await mediaViewer.bookmarks.open();
     await expect(mediaViewer.bookmarks.name()).toHaveText('Accessibility bookmark');
+    const firstBookmark = page.locator('[data-bookmark-id="accessibility-bookmark"]');
+    const secondBookmark = page.locator('[data-bookmark-id="accessibility-bookmark-second"]');
+    await expect(page.getByRole('button', { name: 'Rename bookmark: Accessibility bookmark', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete bookmark: Accessibility bookmark', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Rename bookmark: Second accessibility bookmark', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete bookmark: Second accessibility bookmark', exact: true })).toBeVisible();
+    await expect(firstBookmark.locator('.bookmark__rename .bookmark__action-label')).toHaveText('Rename');
+    await expect(firstBookmark.locator('.bookmark__rename .bookmark__action-label')).toBeVisible();
+    await expect(firstBookmark.locator('.bookmark__delete .bookmark__action-label')).toHaveText('Delete');
+    await expect(firstBookmark.locator('.bookmark__delete .bookmark__action-label')).toBeVisible();
+    await expect(secondBookmark.locator('.bookmark__rename .bookmark__action-label')).toHaveText('Rename');
+    await expect(secondBookmark.locator('.bookmark__rename .bookmark__action-label')).toBeVisible();
+    await expect(secondBookmark.locator('.bookmark__delete .bookmark__action-label')).toHaveText('Delete');
+    await expect(secondBookmark.locator('.bookmark__delete .bookmark__action-label')).toBeVisible();
     await auditAccessibilityPage(page, testInfo, {
       defaultEngines: accessibilityEngines,
       feature: 'media-viewer',
       pageState: 'PDF populated bookmarks panel',
     });
+    await page.getByRole('button', { name: 'Rename bookmark: Accessibility bookmark', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Save bookmark: Accessibility bookmark', exact: true })).toBeVisible();
+    await expect(firstBookmark.locator('.bookmark__save .bookmark__action-label')).toHaveText('Save');
+    await expect(firstBookmark.locator('.bookmark__save .bookmark__action-label')).toBeVisible();
+    await expect(page.getByLabel('Bookmark name', { exact: true })).toBeVisible();
+    await mediaViewer.bookmarks.add();
+    await expect(page.getByRole('textbox', { name: 'Bookmark name', exact: true })).toBeVisible();
   });
 
   commentsTest('PDF populated comments panel state is accessible', async ({ page, mediaViewer }, testInfo) => {

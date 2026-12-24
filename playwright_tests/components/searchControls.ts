@@ -24,7 +24,7 @@ export class SearchControls {
     this.previousResultButton = page.getByRole('button', { name: 'Find the previous occurrence of the phrase' });
     this.nextResultButton = page.getByRole('button', { name: 'Find the next occurrence of the phrase' });
     this.closeButton = page.getByRole('button', { name: 'Close Search' });
-    this.advancedOptionsButton = page.getByRole('button', { name: 'Advanced search options' });
+    this.advancedOptionsButton = page.getByRole('button', { name: 'Advanced' });
     this.highlightAllCheckbox = page.getByRole('checkbox', { name: 'Highlight all' });
     this.matchCaseCheckbox = page.getByRole('checkbox', { name: 'Match text (exact case)' });
     this.wholeWordCheckbox = page.getByRole('checkbox', { name: 'Match whole words or sentences' });

@@ -1,42 +1,53 @@
 mv-bookmarks {
-  .bookmark__delete {
-    background: url(/assets/images/icon-tag-remove-cross.svg) center center
-      no-repeat;
-    filter: invert(100%) sepia(2%) saturate(0%) hue-rotate(349deg)
-      brightness(107%) contrast(101%);
-    border-radius: 2px;
-    border: 1px ridge #d3d3d3;
-    width: 16px;
-    height: 16px;
-    background-size: 12px 12px;
-    margin: 2px;
-    padding: 2px;
-  }
-
-  .bookmark__rename {
-    background: url(/assets/images/bookmark-rename.svg) center center no-repeat;
-    filter: invert(100%) sepia(2%) saturate(0%) hue-rotate(349deg)
-      brightness(107%) contrast(101%);
-    border-radius: 2px;
-    border: 1px ridge #d3d3d3;
-    width: 16px;
-    height: 16px;
-    background-size: 12px 12px;
-    margin: 2px 0px 0px 5px;
-    padding: 2px;
-  }
-
+  .bookmark__delete,
+  .bookmark__rename,
   .bookmark__save {
-    background: url(/assets/images/bookmark-save.svg) center center no-repeat;
-    filter: invert(100%) sepia(2%) saturate(0%) hue-rotate(349deg)
-      brightness(107%) contrast(101%);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+    padding: 2px 5px;
+    background: transparent;
     border-radius: 2px;
     border: 1px ridge #d3d3d3;
-    width: 17px;
-    height: 17px;
-    background-size: 15px 15px;
-    margin: 2px 0px 0px 5px;
-    padding: 2px;
+    color: hsla(0, 0%, 100%, 0.8);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .bookmark__rename,
+  .bookmark__save {
+    margin: 2px 0 0 5px;
+  }
+
+  .bookmark__delete {
+    margin: 2px;
+  }
+
+  .bookmark__action-icon {
+    display: inline-block;
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    filter: invert(100%) sepia(2%) saturate(0%) hue-rotate(349deg)
+      brightness(107%) contrast(101%);
+  }
+
+  .bookmark__action-icon--rename {
+    background-image: url(/assets/images/bookmark-rename.svg);
+  }
+
+  .bookmark__action-icon--delete {
+    background-image: url(/assets/images/icon-tag-remove-cross.svg);
+  }
+
+  .bookmark__action-icon--save {
+    background-image: url(/assets/images/bookmark-save.svg);
   }
 
   .bookmark__delete:hover,
@@ -46,13 +57,21 @@ mv-bookmarks {
   }
 
   .bookmark__input {
-    width: calc(100% - 50px);
+    width: calc(100% - 75px);
     background-color: #474747;
     color: hsla(0, 0%, 100%, 0.8);
     font-size: 13px;
     border-width: 1px;
     border-style: solid;
     margin-bottom: 1px;
+  }
+
+  .bookmark__input-label {
+    display: block;
+    margin: 2px 0;
+    color: hsla(0, 0%, 100%, 0.8);
+    font-size: 13px;
+    line-height: 1.2;
   }
 
   .bookmarks-tree {

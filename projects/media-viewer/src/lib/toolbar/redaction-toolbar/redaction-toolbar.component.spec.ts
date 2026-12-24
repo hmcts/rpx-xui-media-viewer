@@ -9,6 +9,7 @@ import { SearchType, ToolbarEventService } from '../toolbar-event.service';
 import { ToolbarFocusService } from '../toolbar-focus.service';
 import { RedactionSearch } from '../redaction-search-bar/redaction-search.model';
 import { Subject } from 'rxjs';
+import { KeyboardNavDirective } from '../../shared/directives/keyboard-nav.directive';
 
 describe('RedactionToolbarComponent', () => {
   let component: RedactionToolbarComponent;
@@ -31,7 +32,7 @@ describe('RedactionToolbarComponent', () => {
 
   beforeEach(() => {
     return TestBed.configureTestingModule({
-      declarations: [RedactionToolbarComponent],
+      declarations: [RedactionToolbarComponent, KeyboardNavDirective],
       imports: [
         FormsModule,
         StoreModule.forFeature('media-viewer', reducers),

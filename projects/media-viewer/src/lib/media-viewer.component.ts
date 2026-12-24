@@ -254,6 +254,7 @@ export class MediaViewerComponent implements OnChanges, OnDestroy, AfterContentI
   skipToSidebar(event: Event): void {
     event.preventDefault();
 
+    this.toolbarEvents.toggleSideBarView(true);
     this.openSidebarAndWait(() => {
         const element = document.querySelector<HTMLElement>('#sidebarContent');
         if (element) {

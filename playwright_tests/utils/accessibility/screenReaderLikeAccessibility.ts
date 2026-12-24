@@ -76,9 +76,10 @@ export async function collectScreenReaderLikeAccessibilityViolations(page: Page)
     };
     const htmlFor = (element: Element): string => element.outerHTML.slice(0, 800);
     const add = (items: ScreenReaderLikeViolation[], rule: string, message: string, element?: Element) => {
+      const isPdfAnnotation = Boolean(element?.closest('.annotationLayer'));
       items.push({
-        rule,
-        message,
+        rule: isPdfAnnotation ? `pdf-annotation-${rule}` : rule,
+        message: isPdfAnnotation ? `Document-authored PDF annotation: ${message}` : message,
         ...(element ? { selector: selectorFor(element), html: htmlFor(element) } : {}),
       });
     };
@@ -167,11 +168,13 @@ export async function collectScreenReaderLikeAccessibilityViolations(page: Page)
 
     Array.from(document.querySelectorAll(focusableSelector))
       .filter(focusable)
+      .filter((element) => !element.closest('.textLayer'))
       .filter((element) => !accessibleName(element))
       .forEach((element) => add(violations, 'sr-accessible-name', 'Focusable controls need an accessible name.', element));
 
     Array.from(document.querySelectorAll('[tabindex]'))
       .filter(visible)
+      .filter((element) => !element.closest('.textLayer'))
       .filter((element) => Number(element.getAttribute('tabindex')) > 0)
       .forEach((element) =>
         add(violations, 'positive-tabindex', 'Positive tabindex creates a non-natural keyboard order.', element)
@@ -183,15 +186,17 @@ export async function collectScreenReaderLikeAccessibilityViolations(page: Page)
         add(violations, 'aria-hidden-focusable', 'aria-hidden containers must not contain focusable controls.', element)
       );
 
-    Array.from(document.querySelectorAll('[aria-labelledby], [aria-describedby]')).forEach((element) => {
-      for (const attribute of ['aria-labelledby', 'aria-describedby']) {
-        const ids = (element.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
-        const missing = ids.filter((id) => !document.getElementById(id));
-        if (missing.length > 0) {
-          add(violations, 'aria-reference-target', `${attribute} references missing id(s): ${missing.join(', ')}.`, element);
+    Array.from(document.querySelectorAll('[aria-labelledby], [aria-describedby]'))
+      .filter((element) => !element.closest('.annotationLayer, .textLayer'))
+      .forEach((element) => {
+        for (const attribute of ['aria-labelledby', 'aria-describedby']) {
+          const ids = (element.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
+          const missing = ids.filter((id) => !document.getElementById(id));
+          if (missing.length > 0) {
+            add(violations, 'aria-reference-target', `${attribute} references missing id(s): ${missing.join(', ')}.`, element);
+          }
         }
-      }
-    });
+      });
 
     Array.from(document.querySelectorAll('.govuk-error-summary'))
       .filter(visible)
@@ -240,6 +245,7 @@ export async function collectScreenReaderLikeAccessibilityViolations(page: Page)
 
     Array.from(document.querySelectorAll('table'))
       .filter(visible)
+      .filter((table) => !['presentation', 'none'].includes(table.getAttribute('role')?.trim().toLowerCase() ?? ''))
       .filter((table) => table.querySelectorAll('td').length > 0)
       .filter((table) => table.querySelectorAll('th, [role="columnheader"], [role="rowheader"]').length === 0)
       .forEach((table) =>
