@@ -6,7 +6,7 @@
     <div class="govuk-grid-column-full govuk-!-padding-right-0">
       <div class="redaction-search-buttons-area">
         <button
-          id="mvCloseBtn"
+          id="mvRedactionSearchCloseBtn"
           #mvCloseBtn
           class="mv-button searchbar-button--close"
           title="Close Search"
@@ -68,12 +68,12 @@
           {{ redactAllInProgress ? "" : resultsText }}</span
         >
         <span>
-          <h5
+          <span
             id="redactAllInProgressCount"
             class="govuk-!-display-inline-block govuk-!-margin-top-0 govuk-!-margin-bottom-1"
           >
             {{ redactAllInProgress ? redactAllText : "" }}
-          </h5>
+          </span>
         </span>
       </div>
     </div>

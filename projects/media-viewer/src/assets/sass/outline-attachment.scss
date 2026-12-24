@@ -86,6 +86,11 @@ html[dir="rtl"] .attachmentsItem > button {
   height: 0;
   width: 0;
   color: hsla(0, 0%, 100%, 0.5);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
 }
 .outlineItemToggler::before {
   content: url(/assets/images/treeitem-expanded.png);

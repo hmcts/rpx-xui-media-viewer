@@ -1,6 +1,8 @@
-<div class="media-viewer-wrapper-container">
+<a class="govuk-skip-link" href="#main-content">Skip to main content</a>
+<main class="media-viewer-wrapper-container" id="main-content">
   <div class="govuk-width-container">
     <div class="govuk-grid-row">
+      <h1 class="govuk-heading-m">Media Viewer Demo</h1>
       <a
         class="govuk-tag govuk-tag--grey"
         style="cursor: pointer"
@@ -36,8 +38,10 @@
               <fieldset
                 class="govuk-fieldset"
                 role="group"
-                aria-describedby="url-and-type-group"
               >
+                <legend class="govuk-fieldset__legend govuk-visually-hidden">
+                  Document details
+                </legend>
                 <div class="govuk-date-input" id="url-and-type">
                   <div class="govuk-date-input__item">
                     <div class="govuk-form-group">
@@ -133,15 +137,11 @@
           tabindex="-1"
           data-module="error-summary"
         >
+          <h2 id="error-summary-title" class="govuk-error-summary__title">
+            Document could not be loaded
+          </h2>
           <div class="govuk-error-summary__body">
-            <ul class="govuk-list govuk-error-summary__list">
-              <li>
-                <a href="#"
-                  >Document load result:
-                  <strong>{{ mediaLoadStatus }}</strong></a
-                >
-              </li>
-            </ul>
+            <p>Document load result: <strong>{{ mediaLoadStatus }}</strong></p>
           </div>
         </div>
       </div>
@@ -208,6 +208,7 @@
     [contentType]="documentType"
   ></app-custom-toolbar>
   <mv-media-viewer
+    *ngIf="url"
     [url]="url"
     [caseId]="caseId"
     [downloadFileName]="filename"
@@ -223,4 +224,4 @@
     (toolbarEventsOutput)="getToolbarFunctions($event)"
     (unsavedChanges)="onUnsavedChanges($event)"
   ></mv-media-viewer>
-</div>
+</main>

@@ -172,9 +172,10 @@ export async function collectWaveLikeAccessibilityViolations(page: Page): Promis
       };
     };
     const add = (violations: WaveLikeViolation[], rule: string, message: string, element?: Element) => {
+      const isPdfAnnotation = Boolean(element?.closest('.annotationLayer'));
       violations.push({
-        rule,
-        message,
+        rule: isPdfAnnotation ? `pdf-annotation-${rule}` : rule,
+        message: isPdfAnnotation ? `Document-authored PDF annotation: ${message}` : message,
         ...(element ? { selector: selectorFor(element), html: htmlFor(element), codeLocation: codeLocationFor(element) } : {}),
       });
     };
@@ -210,6 +211,9 @@ export async function collectWaveLikeAccessibilityViolations(page: Page): Promis
 
     const ids = new Map<string, Element[]>();
     document.querySelectorAll('[id]').forEach((element) => {
+      if (element.closest('.annotationLayer, .textLayer')) {
+        return;
+      }
       const id = element.getAttribute('id') ?? '';
       ids.set(id, [...(ids.get(id) ?? []), element]);
     });
@@ -221,6 +225,7 @@ export async function collectWaveLikeAccessibilityViolations(page: Page): Promis
 
     Array.from(document.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [role="link"]'))
       .filter(visible)
+      .filter((element) => !element.closest('.textLayer'))
       .filter((element) => !accessibleName(element))
       .forEach((element) =>
         add(violations, 'accessible-name', 'Interactive controls and links should expose an accessible name.', element)
@@ -243,6 +248,7 @@ export async function collectWaveLikeAccessibilityViolations(page: Page): Promis
 
     Array.from(document.querySelectorAll('table'))
       .filter(visible)
+      .filter((table) => !['presentation', 'none'].includes(table.getAttribute('role')?.trim().toLowerCase() ?? ''))
       .filter((table) => table.querySelectorAll('td').length > 0)
       .filter((table) => table.querySelectorAll('th, [role="columnheader"], [role="rowheader"]').length === 0)
       .forEach((table) => add(violations, 'table-headers', 'Data tables should expose row or column headers.', table));

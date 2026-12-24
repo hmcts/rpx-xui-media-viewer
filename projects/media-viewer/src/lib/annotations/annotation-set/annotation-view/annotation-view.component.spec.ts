@@ -45,6 +45,7 @@ class MockRectangleComponent {
   @Input() pageWidth: number;
   @Input() annoRect: Rectangle;
   @Input() selected: boolean;
+  @Input() rectangleTabIndex: number;
 
   @Output() selectEvent = new EventEmitter<Rectangle>();
   @Output() updateEvent = new EventEmitter<Rectangle>();

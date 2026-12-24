@@ -23,6 +23,7 @@ import { PdfPositionUpdate } from '../../store/actions/document.actions';
 import { IcpService } from '../../icp/icp.service';
 import { SetCaseId } from '../../store/actions/icp.actions';
 import { IcpEventService } from '../../toolbar/icp-event.service';
+import { KeyboardTextHighlightDirective } from '../../annotations/annotation-set/annotation-create/highlight-create/keyboard-text-highlight.directive';
 
 describe('PdfViewerComponent', () => {
   let component: PdfViewerComponent;
@@ -44,7 +45,8 @@ describe('PdfViewerComponent', () => {
       declarations: [
         PdfViewerComponent,
         AnnotationSetComponent,
-        GrabNDragDirective
+        GrabNDragDirective,
+        KeyboardTextHighlightDirective
       ],
       imports: [
         StoreModule.forFeature('media-viewer', reducers),

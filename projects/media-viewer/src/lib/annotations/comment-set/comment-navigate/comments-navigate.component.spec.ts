@@ -65,6 +65,15 @@ describe('CommentsNavigateComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('uses matching visible and accessible names for comment navigation', () => {
+    const links = fixture.nativeElement.querySelectorAll('a.comment-search__item');
+
+    expect(links[0].textContent.trim()).toBe('Previous comment');
+    expect(links[0].getAttribute('aria-label')).toBe('Previous comment');
+    expect(links[1].textContent.trim()).toBe('Next comment');
+    expect(links[1].getAttribute('aria-label')).toBe('Next comment');
+  });
+
   it('should init nagivation list',
     inject([Store, ToolbarEventService], (store, toolbarEvents) => {
       spyOn(store, 'dispatch');

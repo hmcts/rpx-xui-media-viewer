@@ -432,6 +432,23 @@ describe('MediaViewerComponent', () => {
         expect(document.activeElement).toBe(sidebarElement);
         document.body.removeChild(sidebarElement);
       }));
+
+      it('should switch from bookmarks to index when opening the sidebar', fakeAsync(() => {
+        const mockEvent = new Event('click');
+        toolbarEvents.sidebarOpen.next(true);
+        toolbarEvents.toggleSideBarView(false);
+
+        const sidebarElement = document.createElement('div');
+        sidebarElement.id = 'sidebarContent';
+        document.body.appendChild(sidebarElement);
+
+        component.skipToSidebar(mockEvent);
+        tick();
+
+        expect(toolbarEvents.sidebarOutlineView.getValue()).toBeTrue();
+        expect(document.activeElement).toBe(sidebarElement);
+        document.body.removeChild(sidebarElement);
+      }));
     });
 
     describe('skipToViewer', () => {

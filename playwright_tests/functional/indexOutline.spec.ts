@@ -15,6 +15,23 @@ test.describe('PDF index and outline', () => {
     await expect(mediaViewer.bookmarks.panel).toBeVisible();
   });
 
+  test('skip to index opens the index when the bookmarks panel is open', { tag: ['@e2e-functional', '@feature-index-outline'] }, async ({ mediaViewer, page }) => {
+    await mediaViewer.bookmarks.stubApi();
+    await mediaViewer.openDocument(mediaAssets.outlinePdf);
+    await mediaViewer.bookmarks.open();
+    await mediaViewer.bookmarks.add('Bookmark in side panel');
+    await expect(mediaViewer.bookmarks.name()).toHaveText('Bookmark in side panel');
+    await expect(mediaViewer.indexOutline.item('Index Page')).toBeHidden();
+
+    const skipLink = page.getByRole('link', { name: 'Skip to index menu' });
+    await skipLink.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('#sidebarContent')).toBeFocused();
+    await expect(mediaViewer.indexOutline.item('Index Page')).toBeVisible();
+    await expect(mediaViewer.bookmarks.name()).toBeHidden();
+  });
+
   test('navigates a top-level outline document destination', { tag: ['@e2e-functional', '@feature-index-outline'] }, async ({ mediaViewer }) => {
     await mediaViewer.openDocument(mediaAssets.outlinePdf);
     await mediaViewer.sidePanels.toggleIndex();
@@ -43,14 +60,17 @@ test.describe('PDF index and outline', () => {
     await mediaViewer.sidePanels.toggleIndex();
 
     const bundle = mediaViewer.indexOutline.item('Bundle').first();
-    const bundleToggle = bundle.locator('..').locator(':scope > .outlineItemToggler');
+    const bundleToggle = bundle.locator('..').locator(':scope > button.outlineItemToggler');
     const firstSection = mediaViewer.indexOutline.item('A. Section A - Chronology');
     await expect(firstSection).toBeVisible();
     await expect(bundleToggle).toHaveCount(1);
+    await expect(bundleToggle).toHaveAttribute('aria-expanded', 'true');
     await bundleToggle.press('Enter');
     await expect(firstSection).toBeHidden();
-    await bundleToggle.press('Enter');
+    await expect(bundleToggle).toHaveAttribute('aria-expanded', 'false');
+    await bundleToggle.press('Space');
     await expect(firstSection).toBeVisible();
+    await expect(bundleToggle).toHaveAttribute('aria-expanded', 'true');
 
     const nestedDestinations = [
       { index: 0, page: '4' },

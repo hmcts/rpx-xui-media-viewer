@@ -89,8 +89,7 @@ describe('BookmarksComponent', () => {
       providers: [
         provideMockStore({ initialState })
       ],
-      imports: [
-      ],
+      imports: [CommonModule, CdkTreeModule, DragDropModule],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]
     });
 
@@ -103,6 +102,64 @@ describe('BookmarksComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('provides an accessible name for each bookmark action', () => {
+    component.bookmarkNodes = [
+      { id: 'bookmark-3', name: 'Third bookmark', children: [], index: 0 },
+      {
+        id: 'bookmark-4',
+        name: 'Fourth bookmark',
+        children: [{ id: 'bookmark-5', name: 'Fifth bookmark', children: [], index: 0 }],
+        index: 1
+      }
+    ] as any;
+    fixture.detectChanges();
+
+    const leaf = fixture.nativeElement.querySelector('[data-bookmark-id="bookmark-3"]');
+    expect(leaf.querySelector('.bookmark__rename').getAttribute('aria-label')).toBe('Rename bookmark: Third bookmark');
+    expect(leaf.querySelector('.bookmark__delete').getAttribute('aria-label')).toBe('Delete bookmark: Third bookmark');
+    expect(leaf.querySelector('.bookmark__rename .bookmark__action-label').textContent.trim()).toBe('Rename');
+    expect(leaf.querySelector('.bookmark__delete .bookmark__action-label').textContent.trim()).toBe('Delete');
+
+    leaf.querySelector('.bookmark__rename').click();
+    fixture.detectChanges();
+    expect(leaf.querySelector('.bookmark__save').getAttribute('aria-label')).toBe('Save bookmark: Third bookmark');
+    expect(leaf.querySelector('.bookmark__save .bookmark__action-label').textContent.trim()).toBe('Save');
+    const leafInput = leaf.querySelector('.bookmark__input') as HTMLInputElement;
+    expect(leaf.querySelector('label').textContent.trim()).toBe('Bookmark name');
+    expect(leaf.querySelector('label').htmlFor).toBe(leafInput.id);
+    expect(leafInput.id).toBe('bookmark-name-leaf-bookmark-3');
+
+    const parent = fixture.nativeElement.querySelector('[data-bookmark-id="bookmark-4"]');
+    expect(parent.querySelector('.bookmark__rename').getAttribute('aria-label')).toBe('Rename bookmark: Fourth bookmark');
+    expect(parent.querySelector('.bookmark__delete').getAttribute('aria-label')).toBe('Delete bookmark: Fourth bookmark');
+    expect(parent.querySelector('.bookmark__rename .bookmark__action-label').textContent.trim()).toBe('Rename');
+    expect(parent.querySelector('.bookmark__delete .bookmark__action-label').textContent.trim()).toBe('Delete');
+
+    parent.querySelector('.bookmark__rename').click();
+    fixture.detectChanges();
+    expect(parent.querySelector('.bookmark__save').getAttribute('aria-label')).toBe('Save bookmark: Fourth bookmark');
+    expect(parent.querySelector('.bookmark__save .bookmark__action-label').textContent.trim()).toBe('Save');
+    const parentInput = parent.querySelector('.bookmark__input') as HTMLInputElement;
+    expect(parent.querySelector('label').textContent.trim()).toBe('Bookmark name');
+    expect(parent.querySelector('label').htmlFor).toBe(parentInput.id);
+    expect(parentInput.id).toBe('bookmark-name-parent-bookmark-4');
+  });
+
+  it('associates a label with the input for a newly created bookmark', () => {
+    component.bookmarkNodes = [
+      { id: 'new-bookmark', name: '', children: [], index: 0 }
+    ] as any;
+    component.editableBookmark = 'new-bookmark';
+    fixture.detectChanges();
+
+    const bookmark = fixture.nativeElement.querySelector('[data-bookmark-id="new-bookmark"]');
+    const input = bookmark.querySelector('.bookmark__input') as HTMLInputElement;
+    const label = bookmark.querySelector('label') as HTMLLabelElement;
+    expect(input.value).toBe('');
+    expect(label.textContent.trim()).toBe('Bookmark name');
+    expect(label.htmlFor).toBe(input.id);
   });
 
   it('should dispatch CreateBookmark action', fakeAsync(() => {
