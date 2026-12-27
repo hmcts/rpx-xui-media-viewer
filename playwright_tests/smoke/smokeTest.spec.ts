@@ -9,9 +9,11 @@ test(
 
     await mediaViewer.goto();
     await mediaViewer.loadDocument(documentUrl, caseId);
+    await mediaViewer.navigation.show();
 
     await expect(mediaViewer.loadState.pdfViewer).toBeVisible();
-    await expect(mediaViewer.navigation.pageNumberInput).toBeVisible();
+    await expect(mediaViewer.navigation.visiblePageNumberInput).toBeVisible();
+    await expect(mediaViewer.navigation.visiblePageNumberInput).toHaveAttribute('aria-label', 'Page number');
     await expect(mediaViewer.loadState.firstPdfPage).toBeVisible();
     await expect(mediaViewer.loadState.firstPdfPage).toHaveAttribute('data-loaded', 'true');
     await expect(mediaViewer.loadState.pdfCanvas(1)).toBeVisible();
