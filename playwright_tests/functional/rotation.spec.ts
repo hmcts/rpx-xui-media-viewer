@@ -12,11 +12,11 @@ test.describe('Rotation', () => {
     const overlaps = (first: { x: number; y: number; width: number; height: number }, second: { x: number; y: number; width: number; height: number }) =>
       first.x < second.x + second.width && first.x + first.width > second.x &&
       first.y < second.y + second.height && first.y + first.height > second.y;
-    const initialAnnotation = await mediaViewer.annotations.renderedRectangles.first().boundingBox();
-    const initialText = await text.boundingBox();
-    expect(initialAnnotation).not.toBeNull();
-    expect(initialText).not.toBeNull();
-    expect(overlaps(initialAnnotation!, initialText!)).toBe(true);
+    await expect.poll(async () => {
+      const annotation = await mediaViewer.annotations.renderedRectangles.first().boundingBox();
+      const textBox = await text.boundingBox();
+      return annotation !== null && textBox !== null && overlaps(annotation, textBox);
+    }).toBe(true);
 
     const initialOrientation = await mediaViewer.loadState.pdfOrientation(1);
     await mediaViewer.rotation.clockwise();
