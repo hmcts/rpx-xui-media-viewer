@@ -192,6 +192,13 @@ html[dir='rtl'] .splitToolbarButtonSeparator {
   padding: 0.2em;
 }
 
+// The filter also recolours the focus outline, so remove it on focus (EXUI-4373)
+.bookmark__sort__custom:focus,
+.bookmark__sort__position:focus {
+  filter: none;
+  background-color: #ffdd00;
+}
+
 .toolbarButton,
 .dropdownToolbarButton,
 .secondaryToolbarButton,
@@ -476,7 +483,6 @@ html[dir='rtl'] .toolbarButton.pageDown::before {
 .toolbarButton.addBookmark,
 .secondaryToolbarButton.addBookmark {
   box-sizing: border-box;
-  outline: none;
   padding-top: 4px;
   text-decoration: none;
 }

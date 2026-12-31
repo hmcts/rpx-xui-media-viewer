@@ -45,6 +45,14 @@ mv-bookmarks {
     border: 1px groove #d3d3d3;
   }
 
+  // The filter also recolours the focus outline, so remove it on focus (EXUI-4373)
+  .bookmark__delete:focus,
+  .bookmark__rename:focus,
+  .bookmark__save:focus {
+    filter: none;
+    background-color: #ffdd00;
+  }
+
   .bookmark__input {
     width: calc(100% - 50px);
     background-color: #474747;
