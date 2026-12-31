@@ -59,7 +59,7 @@ export class Annotations {
   }
 
   async deleteSelected(): Promise<void> {
-    await this.contextToolbar.getByRole('button', { name: 'Delete' }).click();
+    await this.contextToolbar.getByRole('button', { name: 'Remove' }).click();
   }
 
   async openSearch(): Promise<void> {

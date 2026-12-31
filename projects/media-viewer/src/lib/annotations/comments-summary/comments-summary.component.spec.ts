@@ -1,5 +1,5 @@
 import { RpxTranslationModule } from 'rpx-xui-translation';
-import { ComponentFixture, inject, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, inject, TestBed, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -131,11 +131,17 @@ describe('CommentsSummaryComponent', () => {
     inject([Store], (store: Store<{}>) => {
       spyOn(store, 'dispatch').and.callThrough();
       spyOn(component, 'buildCheckBoxForm');
+      component.filterErrors = [{ inputId: 'dateRangeFrom-day', message: 'Invalid date' }];
+      component.fromFilterValid = false;
+      component.toFilterValid = false;
       const action = new fromAnnoActions.ClearCommentSummaryFilters();
       component.onClearFilters();
 
       expect(store.dispatch).toHaveBeenCalledWith(action);
       expect(component.buildCheckBoxForm).toHaveBeenCalled();
+      expect(component.filterErrors).toEqual([]);
+      expect(component.fromFilterValid).toBeTrue();
+      expect(component.toFilterValid).toBeTrue();
     })
   );
 
@@ -145,6 +151,54 @@ describe('CommentsSummaryComponent', () => {
       tag2: false,
       tag3: false
     };
+
+    it('shows and focuses an error summary when the date filters are incomplete', fakeAsync(() => {
+      component.showFilters = true;
+      component.onFilter();
+      fixture.detectChanges();
+
+      const errorSummary = fixture.nativeElement.querySelector('.govuk-error-summary') as HTMLElement;
+      const errors = errorSummary.querySelectorAll('li');
+
+      expect(errors.length).toBe(2);
+      expect(errors[0].textContent.trim()).toBe('Enter a date in the From date field using DD MM YYYY');
+      expect(errors[1].textContent.trim()).toBe('Enter a date in the To date field using DD MM YYYY');
+
+      tick();
+      expect(document.activeElement).toBe(errorSummary);
+    }));
+
+    it('moves focus to the date input linked from the error summary', () => {
+      const dateInput = document.createElement('input');
+      dateInput.id = 'dateRangeFrom-day';
+      document.body.appendChild(dateInput);
+      const preventDefault = jasmine.createSpy('preventDefault');
+
+      component.focusDateInput(dateInput.id, { preventDefault } as any);
+
+      expect(preventDefault).toHaveBeenCalled();
+      expect(document.activeElement).toBe(dateInput);
+      dateInput.remove();
+    });
+
+    it('reports impossible calendar dates and does not apply the filter', inject([Store], fakeAsync((store: Store<{}>) => {
+      component.showFilters = true;
+      component.filtersFg.patchValue({
+        dateRangeFrom: { day: 31, month: 2, year: 2021 },
+        dateRangeTo: { day: 1, month: 3, year: 2021 }
+      });
+      spyOn(store, 'dispatch');
+
+      component.onFilter();
+      fixture.detectChanges();
+
+      expect(component.filterErrors).toEqual([
+        { inputId: 'dateRangeFrom-day', message: 'Enter a valid date in the From date field using DD MM YYYY' }
+      ]);
+      expect(store.dispatch).not.toHaveBeenCalled();
+      tick();
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.govuk-error-summary'));
+    })));
 
     it('should dispatch ApplyCommentSymmaryFilter with no dateRange filters',
       inject([Store], (store: Store<{}>) => {
@@ -224,5 +278,19 @@ describe('CommentsSummaryComponent', () => {
     component.showFilters = false;
     component.onFiltersToggle();
     expect(component.showFilters).toBeTruthy();
+  });
+
+  it('clears date validation when hiding filters', () => {
+    component.showFilters = true;
+    component.filterErrors = [{ inputId: 'dateRangeFrom-day', message: 'Invalid date' }];
+    component.fromFilterValid = false;
+    component.toFilterValid = false;
+
+    component.onFiltersToggle();
+
+    expect(component.showFilters).toBeFalse();
+    expect(component.filterErrors).toEqual([]);
+    expect(component.fromFilterValid).toBeTrue();
+    expect(component.toFilterValid).toBeTrue();
   });
 });

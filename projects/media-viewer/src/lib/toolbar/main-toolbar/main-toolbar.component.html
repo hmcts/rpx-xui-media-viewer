@@ -198,7 +198,6 @@
               id="mvZoomBtn"
               #mvZoomBtn
               class="mv-toolbar__menu-button--zoom"
-              aria-pressed="false"
               [class.button-hidden-on-toolbar]="
                 mvToolbarMain.offsetWidth < widthRequiredForBtn['mvZoomBtn']
               "
@@ -222,9 +221,10 @@
                   "Zoom Out" | rpxTranslate
                 }}</span>
               </button>
-              <span class="mv-tooltip" [attr.data-tooltip]="'Zoom' | rpxTranslate"> 
+              <span class="mv-tooltip" [attr.data-tooltip]="'Zoom' | rpxTranslate">
                 <select
                   id="scaleSelect"
+                  [attr.aria-label]="'Zoom level' | rpxTranslate"
                   class="hmcts-toolbar-select"
                   data-l10n-id="zoom"
                   (change)="zoom($event.target.value)"
@@ -328,10 +328,6 @@
           >
             <span aria-hidden="true">{{ "Search" | rpxTranslate }}</span>
           </button>
-          <mv-search-bar
-            *ngIf="!toolbarEvents.searchBarHidden.getValue()"
-          ></mv-search-bar>
-
           <button
             *ngIf="enableICP && toolbarButtons.showPresentationMode && isPdf()"
             [disabled]="icpEnabled || !contentType || redactionEnabled"
@@ -439,4 +435,7 @@
       </div>
     </div>
   </div>
+  <mv-search-bar
+    *ngIf="!toolbarEvents.searchBarHidden.getValue()"
+  ></mv-search-bar>
 </div>

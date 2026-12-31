@@ -85,6 +85,8 @@ export class MainToolbarComponent implements OnInit, OnDestroy, AfterViewInit {
       this.toolbarEvents.redactAllInProgressSubject.subscribe(disable => {
         this.redactAllInProgress = disable;
       }),
+      this.toolbarEvents.sidebarOpen.subscribe(() => this.updateSidebarButtonState()),
+      this.toolbarEvents.sidebarOutlineView.subscribe(() => this.updateSidebarButtonState()),
       this.toolbarEvents.highlightToolbarSubject.subscribe(isOpen => {
         this.isHighlightOpen = isOpen;
       })
@@ -270,7 +272,6 @@ export class MainToolbarComponent implements OnInit, OnDestroy, AfterViewInit {
       this.toolbarEvents.toggleSideBar(!sidebarOpen);
     }
     this.toolbarEvents.toggleSideBarView(true);
-    this.isIndexOpen = !this.isIndexOpen;
   }
 
   public onToolBarOffSetChange(buttonId: string) {
@@ -288,7 +289,13 @@ export class MainToolbarComponent implements OnInit, OnDestroy, AfterViewInit {
       this.toolbarEvents.toggleSideBar(!sidebarOpen);
     }
     this.toolbarEvents.toggleSideBarView(false);
-    this.isBookmarksOpen = !this.isBookmarksOpen;
+  }
+
+  private updateSidebarButtonState(): void {
+    const sidebarOpen = this.toolbarEvents.sidebarOpen.getValue();
+    const sidebarOutlineView = this.toolbarEvents.sidebarOutlineView.getValue();
+    this.isIndexOpen = sidebarOpen && sidebarOutlineView;
+    this.isBookmarksOpen = sidebarOpen && !sidebarOutlineView;
   }
 
   public togglePresentBar() {

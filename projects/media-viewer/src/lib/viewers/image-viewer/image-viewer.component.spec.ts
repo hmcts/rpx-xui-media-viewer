@@ -108,6 +108,7 @@ describe('ImageViewerComponent', () => {
   it('should trigger download',
     inject([ToolbarEventService], (toolbarEvents: ToolbarEventService) => {
       const anchor = document.createElement('a');
+      const clickSpy = spyOn(anchor, 'click');
       spyOn(document, 'createElement').and.returnValue(anchor);
       component.downloadFileName = 'download-filename';
 
@@ -117,6 +118,7 @@ describe('ImageViewerComponent', () => {
       expect(document.createElement).toHaveBeenCalledWith('a');
       expect(anchor.href).toContain(DOCUMENT_URL);
       expect(anchor.download).toBe('download-filename');
+      expect(clickSpy).toHaveBeenCalled();
     }));
 
   it('when url changes the error message is reset', () => {

@@ -6,7 +6,7 @@ const isLoadedPdfAnnotationRequest = (url: string) =>
 
 const isStandalonePdfAnnotationRequest = (url: string) =>
   url.includes('/em-anno/annotation-sets/filter') &&
-  new URL(url).searchParams.get('documentId') === '04666097-eb32-4b2b-9bec-8e9ce8057560';
+  new URL(url).searchParams.get('documentId') === 'pdf/04666097-eb32-4b2b-9bec-8e9ce8057560';
 
 commentsTest.describe('Comments panel', () => {
   commentsTest('opens and closes the comments panel with the seeded comment rendered', { tag: ['@e2e-functional', '@feature-comments'] }, async ({ mediaViewer, page }) => {
@@ -42,8 +42,9 @@ commentsTest.describe('Comments panel', () => {
     expect(request.postDataJSON().comments[0].content).toBe('Updated viewer comment');
 
     const rejectedAnnotationResponse = page.waitForResponse((response) => isStandalonePdfAnnotationRequest(response.url()));
+    await mediaViewer.reloadDocument(mediaAssets.outlinePdf);
     const rehydratedAnnotationResponse = page.waitForResponse((response) => isLoadedPdfAnnotationRequest(response.url()));
-    await mediaViewer.reloadDocument(mediaAssets.pdf);
+    await mediaViewer.loadDocument(mediaAssets.pdf.url, 'standalone-media-viewer-fixture', mediaAssets.pdf.contentType);
     await mediaViewer.sidePanels.openComments();
     await expect(mediaViewer.comments.comment('Updated viewer comment')).toBeVisible();
     await expect(mediaViewer.comments.comment('Existing viewer comment')).toHaveCount(0);
@@ -69,8 +70,9 @@ commentsTest.describe('Comments panel', () => {
     expect(request.postDataJSON().comments).toEqual([]);
 
     const rejectedAnnotationResponse = page.waitForResponse((response) => isStandalonePdfAnnotationRequest(response.url()));
+    await mediaViewer.reloadDocument(mediaAssets.outlinePdf);
     const rehydratedAnnotationResponse = page.waitForResponse((response) => isLoadedPdfAnnotationRequest(response.url()));
-    await mediaViewer.reloadDocument(mediaAssets.pdf);
+    await mediaViewer.loadDocument(mediaAssets.pdf.url, 'standalone-media-viewer-fixture', mediaAssets.pdf.contentType);
     await mediaViewer.sidePanels.openComments();
     await expect(mediaViewer.comments.comment('Existing viewer comment')).toHaveCount(0);
     await expect(mediaViewer.comments.comment('Unrelated viewer comment')).toBeVisible();
@@ -128,6 +130,10 @@ commentsTest.describe('Comments panel', () => {
     await mediaViewer.comments.searchInput.fill('viewer');
     await mediaViewer.comments.searchButton.click();
     await expect(mediaViewer.comments.searchResultStatus).toHaveText('Showing 1 of 2');
+    await expect(mediaViewer.comments.previousSearchResult).toHaveText('Previous comment');
+    await expect(mediaViewer.comments.previousSearchResult).toHaveAccessibleName('Previous comment');
+    await expect(mediaViewer.comments.nextSearchResult).toHaveText('Next comment');
+    await expect(mediaViewer.comments.nextSearchResult).toHaveAccessibleName('Next comment');
     await mediaViewer.comments.nextSearchResult.click();
     await expect(mediaViewer.comments.searchResultStatus).toHaveText('Showing 2 of 2');
 
@@ -167,6 +173,33 @@ commentsTest.describe('Comments panel', () => {
     await mediaViewer.comments.summaryCloseButton.click();
     await expect(mediaViewer.comments.summaryDialog).toBeHidden();
     await expect(mediaViewer.comments.panel).toBeVisible();
+  });
+
+  commentsTest('announces invalid comment date filters and links to the date fields', { tag: ['@e2e-functional', '@feature-comments'] }, async ({ mediaViewer }) => {
+    await mediaViewer.openDocument(mediaAssets.pdf);
+    await mediaViewer.sidePanels.openComments();
+    await mediaViewer.comments.openSummary();
+
+    const dialog = mediaViewer.comments.summaryDialog;
+    await dialog.getByRole('button', { name: 'Show Filters' }).click();
+    await dialog.locator('#dateRangeFrom-day').fill('31');
+    await dialog.locator('#dateRangeFrom-month').fill('2');
+    await dialog.locator('#dateRangeFrom-year').fill('2021');
+    await dialog.getByRole('button', { name: 'Filter comments' }).click();
+
+    const errorSummary = dialog.getByRole('alert');
+    await expect(errorSummary).toBeFocused();
+    await expect(errorSummary.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
+
+    const fromError = errorSummary.getByRole('link', { name: /From date/ });
+    const toError = errorSummary.getByRole('link', { name: /To date/ });
+    await expect(fromError).toHaveAttribute('href', '#dateRangeFrom-day');
+    await expect(toError).toHaveAttribute('href', '#dateRangeTo-day');
+
+    await fromError.click();
+    await expect(dialog.locator('#dateRangeFrom-day')).toBeFocused();
+    await toError.click();
+    await expect(dialog.locator('#dateRangeTo-day')).toBeFocused();
   });
 });
 
@@ -222,8 +255,9 @@ commentCreationTest.describe('Comments panel', () => {
     });
 
     const rejectedAnnotationResponse = page.waitForResponse((response) => isStandalonePdfAnnotationRequest(response.url()));
+    await mediaViewer.reloadDocument(mediaAssets.outlinePdf);
     const rehydratedAnnotationResponse = page.waitForResponse((response) => isLoadedPdfAnnotationRequest(response.url()));
-    await mediaViewer.reloadDocument(mediaAssets.pdf);
+    await mediaViewer.loadDocument(mediaAssets.pdf.url, 'standalone-media-viewer-fixture', mediaAssets.pdf.contentType);
     await mediaViewer.sidePanels.openComments();
     await expect(mediaViewer.comments.comment('New viewer comment')).toBeVisible();
     expect((await rejectedAnnotationResponse).status()).toBe(404);

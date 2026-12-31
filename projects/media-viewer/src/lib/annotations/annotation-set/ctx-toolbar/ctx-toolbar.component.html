@@ -12,12 +12,11 @@
   </button>
   <button *ngIf="canDelete"
           type="button"
-          title="Delete"
-          [attr.aria-label]="'Delete' | rpxTranslate"
+          title="Remove"
           class="aui__toolbar-button aui__toolbar-button--comments contextual-btn leftButton"
           (mousedown)="deleteHighlight()"
           (keydown.enter)="deleteHighlight()">
-    <span aria-hidden="true">Remove</span>
+    <span>Remove</span>
   </button>
   <button *ngIf="canComment"
           type="button"

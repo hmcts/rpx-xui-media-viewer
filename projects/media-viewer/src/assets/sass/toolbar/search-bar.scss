@@ -1,5 +1,9 @@
 @use "govuk-frontend/govuk/base" as *;
 
+mv-search-bar {
+  display: block;
+}
+
 .searchbar {
   z-index: 100;
   position: absolute;
@@ -21,6 +25,17 @@
       min-width: 110px;
     }
   }
+}
+
+.searchbar.document-searchbar {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  float: none;
+  width: 390px;
+  max-width: 100%;
+  margin-left: auto;
 }
 
 .searchbar-button--close {

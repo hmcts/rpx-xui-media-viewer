@@ -40,6 +40,7 @@
       <button class="govuk-button" id="custom-toolbar-zoomOut" data-module="govuk-button" (click)="stepZoom(-0.1)">
         -
       </button>
+      <label for="custom-toolbar-scaleSelect" class="govuk-visually-hidden">Zoom level</label>
       <select class="govuk-select" id="custom-toolbar-scaleSelect" data-module="govuk-select" (change)="zoom($event.target.value)">
         <option #zoomSelect id="customScaleOption" title="" [value]="zoomValue">{{(zoomValue) * 100 | number: '1.0-0'}}%</option>
         <option title="" value="0.1" data-l10n-id="page_scale_percent"

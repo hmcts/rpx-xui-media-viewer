@@ -1,5 +1,6 @@
 import { Observable } from 'rxjs';
-import { AfterContentInit, Component, ViewEncapsulation } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { Comment } from '../../../projects/media-viewer/src/lib/annotations/comment-set/comment/comment.model';
 import { ToolbarEventService } from '../../../projects/media-viewer/src/lib/toolbar/toolbar-event.service';
 
@@ -9,7 +10,9 @@ import { ToolbarEventService } from '../../../projects/media-viewer/src/lib/tool
     encapsulation: ViewEncapsulation.None,
     standalone: false
 })
-export class MediaViewerWrapperComponent implements AfterContentInit {
+export class MediaViewerWrapperComponent {
+
+  constructor(private readonly titleService: Title) {}
 
   pdfUrl = '04666097-eb32-4b2b-9bec-8e9ce8057560';
   imageUrl = '69fb7313-5338-42c4-b94d-0ceb3b6ed18b';
@@ -19,7 +22,7 @@ export class MediaViewerWrapperComponent implements AfterContentInit {
   caseId = 'dummyCaseId';
 
   documentType = 'pdf';
-  url;
+  url = this.pdfUrl;
   comments: Observable<Comment[]>;
 
   mediaLoadStatus: string;
@@ -35,10 +38,6 @@ export class MediaViewerWrapperComponent implements AfterContentInit {
   toolbarButtonOverrides: {};
   showHeader = true;
   enableRedactSearch = false;
-
-  ngAfterContentInit() {
-    this.setDocumentType(this.documentType);
-  }
 
   setDocumentType(newTab: string) {
     this.documentType = newTab;
@@ -95,6 +94,11 @@ export class MediaViewerWrapperComponent implements AfterContentInit {
 
   onMediaLoad(loadStatus: ResponseType) {
     this.mediaLoadStatus = loadStatus;
+    this.titleService.setTitle(
+      ['FAILURE', 'UNSUPPORTED'].includes(loadStatus as string)
+        ? 'Error: Media Viewer Demo App'
+        : 'Media Viewer Demo App'
+    );
     setTimeout(() => this.mediaLoadStatus = undefined, 2000);
   }
 

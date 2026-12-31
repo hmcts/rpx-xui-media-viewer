@@ -12,6 +12,7 @@ import { ToolbarButtonVisibilityService } from '../toolbar-button-visibility.ser
 import { ToolbarEventService } from '../toolbar-event.service';
 import { ToolbarFocusService } from '../toolbar-focus.service';
 import { RouterTestingModule } from '@angular/router/testing';
+import { KeyboardNavDirective } from '../../shared/directives/keyboard-nav.directive';
 
 
 describe('MainToolbarComponent', () => {
@@ -25,7 +26,8 @@ describe('MainToolbarComponent', () => {
     return TestBed.configureTestingModule({
       declarations: [
         MainToolbarComponent,
-        SearchBarComponent
+        SearchBarComponent,
+        KeyboardNavDirective
       ],
       imports: [
         FormsModule,
@@ -121,6 +123,17 @@ describe('MainToolbarComponent', () => {
         , error => done(error)
       );
   }));
+
+  it('should synchronize sidebar button state when the selected view changes', () => {
+    component.toggleBookmarksSideBar();
+    expect(component.isBookmarksOpen).toBeTrue();
+    expect(component.isIndexOpen).toBeFalse();
+
+    toolbarService.toggleSideBarView(true);
+
+    expect(component.isBookmarksOpen).toBeFalse();
+    expect(component.isIndexOpen).toBeTrue();
+  });
 
   it('should not show searchbar', fakeAsync((done) => {
     component.toolbarEvents.searchBarHidden.asObservable()
@@ -245,6 +258,14 @@ describe('MainToolbarComponent', () => {
     component.zoom('25');
 
     expect(zoomSpy).toHaveBeenCalledWith(25);
+  });
+
+  it('provides an accessible name for the zoom percentage dropdown', () => {
+    const zoomSelect = nativeElement.querySelector('#scaleSelect') as HTMLSelectElement;
+
+    expect(zoomSelect.getAttribute('aria-label')).toBe('Zoom level');
+    expect(zoomSelect.selectedOptions[0].textContent.trim()).toBe('100%');
+    expect(Array.from(zoomSelect.options).every(option => option.textContent.trim().endsWith('%'))).toBeTrue();
   });
 
   it('should emit print event', () => {

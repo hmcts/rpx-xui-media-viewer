@@ -11,6 +11,7 @@ import { reducers } from '../../store/reducers/reducers';
 import { ToolbarEventService } from '../toolbar-event.service';
 import { ToolbarButtonVisibilityService } from '../toolbar-button-visibility.service';
 import { ToolbarFocusService } from '../toolbar-focus.service';
+import { KeyboardNavDirective } from '../../shared/directives/keyboard-nav.directive';
 
 describe('HighlightToolbarComponent', () => {
   let component: HighlightToolbarComponent;
@@ -23,6 +24,7 @@ describe('HighlightToolbarComponent', () => {
     return TestBed.configureTestingModule({
       declarations: [
         HighlightToolbarComponent,
+        KeyboardNavDirective,
       ],
       imports: [
         FormsModule,

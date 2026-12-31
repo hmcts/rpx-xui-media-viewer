@@ -88,10 +88,21 @@ describe('CtxToolbarComponent', () => {
     fixture.detectChanges();
 
     component.deleteHighlightEvent = mockDeleteEvent;
-    const deleteBtn = fixture.debugElement.query(By.css('button[title=Delete]'));
+    const deleteBtn = fixture.debugElement.query(By.css('button[title=Remove]'));
     deleteBtn.triggerEventHandler('mousedown', {});
 
     expect(mockDeleteEvent.emit).toHaveBeenCalledWith();
+  });
+
+  it('should use the visible Remove text as the delete button name', () => {
+    component.canDelete = true;
+    fixture.detectChanges();
+
+    const removeButton = fixture.debugElement.query(By.css('button[title=Remove]')).nativeElement as HTMLButtonElement;
+
+    expect(removeButton.textContent.trim()).toBe('Remove');
+    expect(removeButton.hasAttribute('aria-label')).toBeFalse();
+    expect(removeButton.querySelector('span').hasAttribute('aria-hidden')).toBeFalse();
   });
 
   it('should create comment', () => {

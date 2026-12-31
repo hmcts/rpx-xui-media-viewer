@@ -36,29 +36,43 @@
         </div>
         <button
           class="bookmark__rename"
+          aria-label="Rename bookmark: {{ node.name }}"
           (click)="editBookmark(node.id)"
-        ></button>
+        >
+          <span class="bookmark__action-icon bookmark__action-icon--rename" aria-hidden="true"></span>
+          <span class="bookmark__action-label">Rename</span>
+        </button>
         <button
           class="bookmark__delete"
+          aria-label="Delete bookmark: {{ node.name }}"
           [disabled]="mutationState.saving || mutationState.creating || mutationState.changingStructure"
           (click)="deleteBookmark2(node)"
-        ></button>
+        >
+          <span class="bookmark__action-icon bookmark__action-icon--delete" aria-hidden="true"></span>
+          <span class="bookmark__action-label">Delete</span>
+        </button>
       </div>
       <!-- <div class="node-drop-slot"></div> -->
     </div>
     <ng-template #inputBookmark>
+      <label class="bookmark__input-label" for="bookmark-name-leaf-{{ node.id }}">Bookmark name</label>
       <input
         #bookmarkName
         class="bookmark__input"
+        id="bookmark-name-leaf-{{ node.id }}"
         [attr.value]="draft?.id === node.id ? draft.name : node.name"
         (input)="draft = { id: node.id, name: $any($event.target).value }"
         [maxLength]="BOOKMARK_CHAR_LIMIT"
       />
       <button
         class="bookmark__save"
+        aria-label="Save bookmark: {{ node.name }}"
         [disabled]="mutationState.changingStructure"
         (click)="updateBookmark(node, bookmarkName.value)"
-      ></button>
+      >
+        <span class="bookmark__action-icon bookmark__action-icon--save" aria-hidden="true"></span>
+        <span class="bookmark__action-label">Save</span>
+      </button>
     </ng-template>
   </cdk-nested-tree-node>
   <!-- This is the tree node template for expandable nodes -->
@@ -91,29 +105,43 @@
         </div>
         <button
           class="bookmark__rename"
+          aria-label="Rename bookmark: {{ node.name }}"
           (click)="editBookmark(node.id)"
-        ></button>
+        >
+          <span class="bookmark__action-icon bookmark__action-icon--rename" aria-hidden="true"></span>
+          <span class="bookmark__action-label">Rename</span>
+        </button>
         <button
           class="bookmark__delete"
+          aria-label="Delete bookmark: {{ node.name }}"
           [disabled]="mutationState.saving || mutationState.creating || mutationState.changingStructure"
           (click)="deleteBookmark2(node)"
-        ></button>
+        >
+          <span class="bookmark__action-icon bookmark__action-icon--delete" aria-hidden="true"></span>
+          <span class="bookmark__action-label">Delete</span>
+        </button>
       </div>
       <!-- <div class="node-drop-slot"></div> -->
     </div>
     <ng-template #inputBookmark2>
+      <label class="bookmark__input-label" for="bookmark-name-parent-{{ node.id }}">Bookmark name</label>
       <input
         #bookmarkName
         class="bookmark__input"
+        id="bookmark-name-parent-{{ node.id }}"
         [attr.value]="draft?.id === node.id ? draft.name : node.name"
         (input)="draft = { id: node.id, name: $any($event.target).value }"
         [maxLength]="BOOKMARK_CHAR_LIMIT"
       />
       <button
         class="bookmark__save"
+        aria-label="Save bookmark: {{ node.name }}"
         [disabled]="mutationState.changingStructure"
         (click)="updateBookmark(node, bookmarkName.value)"
-      ></button>
+      >
+        <span class="bookmark__action-icon bookmark__action-icon--save" aria-hidden="true"></span>
+        <span class="bookmark__action-label">Save</span>
+      </button>
     </ng-template>
     <div class="nested-tree-node-children" *ngIf="treeControl.isExpanded(node)">
       <ng-container cdkTreeNodeOutlet></ng-container>

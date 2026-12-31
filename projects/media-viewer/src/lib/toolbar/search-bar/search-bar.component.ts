@@ -14,7 +14,6 @@ export class SearchBarComponent implements OnInit, OnDestroy, AfterViewInit {
 
 
   @ViewChild('findInput', { static: true }) findInput: ElementRef<HTMLInputElement>;
-  @ViewChild('findNext', { static: false }) findNext: ElementRef<HTMLAnchorElement>;
 
   highlightAll = true;
   matchCase = false;
@@ -91,11 +90,23 @@ export class SearchBarComponent implements OnInit, OnDestroy, AfterViewInit {
     this.resultsText = this.resultCount > 0
       ? `Found ${results.current} of ${results.total}`
       : 'No results found';
-    if (this.resultCount && this.resultCount > 0 && !results.isPrevious) {
-      setTimeout(() => {
-        this.findNext.nativeElement.focus();
-      }, 1000);
+  }
+
+  public onCloseButtonKeyDown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || event.shiftKey) {
+      return;
     }
+
+    const selectedResult = document.querySelector<HTMLElement>(
+      '#viewerContainer .textLayer .highlight.selected'
+    );
+    if (!selectedResult) {
+      return;
+    }
+
+    event.preventDefault();
+    selectedResult.tabIndex = -1;
+    selectedResult.focus();
   }
 
   public onEscapeKeyPress(e: KeyboardEvent): void {

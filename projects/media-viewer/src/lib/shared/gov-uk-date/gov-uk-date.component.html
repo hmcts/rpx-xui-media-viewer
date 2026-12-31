@@ -14,7 +14,7 @@
     [errorMessage]="errorMessage"
   >
     <mv-gov-uk-error-message
-      [config]="{ id: 'passport' }"
+      [config]="{ id: config.id }"
       *ngIf="errorMessage.isInvalid"
       [errorMessage]="errorMessage"
     >

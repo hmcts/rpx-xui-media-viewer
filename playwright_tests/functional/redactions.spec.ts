@@ -113,7 +113,7 @@ test.describe('Redaction', () => {
     await expect(mediaViewer.redactions.markers).toHaveCount(2);
 
     await mediaViewer.redactions.markers.first().click();
-    await expect(mediaViewer.redactions.contextToolbar.getByRole('button', { name: 'Delete' })).toBeVisible();
+    await expect(mediaViewer.redactions.contextToolbar.getByRole('button', { name: 'Remove' })).toBeVisible();
     const deleteRequest = page.waitForRequest((request) => request.method() === 'DELETE' && new URL(request.url()).pathname.endsWith(firstRedaction.redactionId));
     await mediaViewer.redactions.deleteSelectedMarker();
     await deleteRequest;

@@ -96,7 +96,7 @@
 
   <button
     [disabled]="!hasRedactions || redactionAllInProgress"
-    id="mvRedactBtn"
+    id="mvRedactionToolbarBtn"
     class="mv-button redaction-button--download mv-tooltip"
     aria-pressed="false"
     [attr.data-tooltip]="'Save document' | rpxTranslate"
@@ -110,7 +110,7 @@
   </button>
 
   <button
-    id="mvCloseBtn"
+    id="mvRedactionToolbarCloseBtn"
     #mvCloseBtn
     class="mv-button redaction-button--close mv-tooltip"
     [attr.data-tooltip]="'Close Redaction' | rpxTranslate"

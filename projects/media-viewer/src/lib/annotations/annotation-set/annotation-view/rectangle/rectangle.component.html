@@ -3,7 +3,9 @@
        mvMutableRectangle
        class="rectangle"
        mvKeyboardBoxMove
-       [tabindex]="rectangleTabIndex"
+       tabindex="0"
+       role="button"
+       [attr.aria-label]="'Annotation rectangle ' + rectangleTabIndex"
        [ngClass]="{ 'selected': selected, 'grabNDrag': enableGrabNDrag }"
        [style.backgroundColor]="'#' + color"
        [style.width]="width + 'px'"
@@ -24,7 +26,9 @@
   <div #rectElement
        class="rectangle"
        mvKeyboardBoxMove
-       [tabindex]="rectangleTabIndex"
+       tabindex="0"
+       role="button"
+       [attr.aria-label]="'Annotation rectangle ' + rectangleTabIndex"
        [ngClass]="{ 'selected': selected }"
        [style.backgroundColor]="'#' + color"
        [style.width]="width + 'px'"

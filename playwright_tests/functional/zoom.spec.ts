@@ -1,6 +1,29 @@
 import { expect, mediaAssets, test } from '../fixtures/mediaViewerTest';
 
 test.describe('Zoom', () => {
+  test('exposes zoom context and percentage labels to assistive technology', { tag: ['@e2e-functional', '@feature-zoom'] }, async ({ mediaViewer }) => {
+    await mediaViewer.openDocument(mediaAssets.pdf);
+
+    const zoomSelect = mediaViewer.zoom.zoomSelect;
+    await expect(zoomSelect).toHaveAccessibleName('Zoom level');
+    await expect(zoomSelect.locator('option:checked')).toHaveText('100%');
+    await zoomSelect.selectOption({ label: '125%' });
+    await expect(zoomSelect).toHaveValue('1.25');
+  });
+
+  test('keeps the zoom dropdown labelled when it moves into More options', { tag: ['@e2e-functional', '@feature-zoom'] }, async ({ mediaViewer, page }) => {
+    await page.setViewportSize({ width: 500, height: 900 });
+    await mediaViewer.openDocument(mediaAssets.pdf);
+
+    const moreOptions = page.getByRole('button', { name: 'More options' });
+    await expect(moreOptions).toBeVisible();
+    await moreOptions.click();
+
+    const zoomSelect = page.getByRole('combobox', { name: 'Zoom level' });
+    await expect(zoomSelect).toBeVisible();
+    await expect(zoomSelect.locator('option:checked')).toHaveText('100%');
+  });
+
   test('zooms a PDF document in and out', { tag: ['@e2e-functional', '@feature-zoom'] }, async ({ mediaViewer }) => {
     await mediaViewer.openDocument(mediaAssets.pdf);
 

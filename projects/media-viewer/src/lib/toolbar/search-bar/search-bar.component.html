@@ -1,5 +1,5 @@
 <div
-  class="searchbar govuk-!-padding-3"
+  class="searchbar document-searchbar govuk-!-padding-3"
   [hidden]="toolbarEvents.searchBarHidden | async"
 >
   <div class="govuk-grid-row">
@@ -35,6 +35,9 @@
         id="findResultsCount"
         class="govuk-!-display-inline-block govuk-!-margin-right-4"
         role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        [attr.aria-label]="'Search results' | rpxTranslate"
         >{{ resultsText }}</span
       >
       <a
@@ -69,8 +72,8 @@
         class="govuk-link govuk-link--no-visited-state"
         role="button"
         (click)="toggleAdvancedSearch()"
-        title="Advanced"
-        [attr.aria-label]="'Advanced search options' | rpxTranslate"
+        [attr.title]="'Advanced' | rpxTranslate"
+        [attr.aria-label]="'Advanced' | rpxTranslate"
         [attr.aria-expanded]="advancedSearchVisible"
         aria-controls="advancedSearchVisible"
         data-l10n-id="find_advanced"
@@ -89,7 +92,10 @@
       <div
         class="govuk-form-group govuk-!-margin-top-3 govuk-!-margin-bottom-1"
       >
-        <fieldset class="govuk-fieldset" aria-describedby="advanced">
+        <fieldset class="govuk-fieldset">
+          <legend class="govuk-fieldset__legend govuk-visually-hidden">
+            Advanced search options
+          </legend>
           <div class="govuk-checkboxes">
             <div class="govuk-checkboxes__item">
               <input
@@ -149,13 +155,14 @@
   </div>
   <div>
     <button
-      id="mvCloseBtn"
+      id="mvSearchCloseBtn"
       #mvCloseBtn
       class="mv-button searchbar-button--close"
       title="Close Search"
       [attr.aria-label]="'Close Search' | rpxTranslate"
       data-l10n-id="mvRedactBtn"
       (click)="toggleSearchBar()"
+      (keydown)="onCloseButtonKeyDown($event)"
     ></button>
   </div>
 </div>

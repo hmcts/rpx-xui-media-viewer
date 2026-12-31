@@ -46,6 +46,13 @@ describe('SearchBarComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('matches the advanced search link accessible name to its visible text', () => {
+    const advancedSearchLink = nativeElement.querySelector('[aria-controls="advancedSearchVisible"]') as HTMLAnchorElement;
+
+    expect(advancedSearchLink.textContent.trim()).toBe('Advanced');
+    expect(advancedSearchLink.getAttribute('aria-label')).toBe(advancedSearchLink.textContent.trim());
+  });
+
   it('should not show searchbar', () => {
     component.toolbarEvents.searchBarHidden.next(true);
     fixture.detectChanges();
@@ -151,29 +158,59 @@ describe('SearchBarComponent', () => {
     expect(searchSpy).toHaveBeenCalledWith(mockSearchOperation);
   });
 
-  it('should set search result count with results found', fakeAsync(() => {
+  it('should set search result count without moving focus', fakeAsync(() => {
+    const status = nativeElement.querySelector('#findResultsCount') as HTMLElement;
+    expect(status).toBeTruthy();
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.textContent.trim()).toBe('');
 
     component.toolbarEvents.searchResultsCountSubject.next({ current: 1, total: 4, isPrevious: false });
     fixture.detectChanges();
 
-    const findNextEl = nativeElement.querySelector('#findNext') as HTMLAnchorElement;
-    expect(findNextEl).toBeTruthy();
-
-    const focusSpy = spyOn(findNextEl, 'focus');
-
     expect(component.resultCount).toBeTruthy();
     expect(component.resultsText).toEqual('Found 1 of 4');
+    expect(nativeElement.querySelector('#findResultsCount')).toBe(status);
+    expect(status.textContent.trim()).toBe('Found 1 of 4');
 
     tick(1000);
-    expect(focusSpy).toHaveBeenCalled();
+    const findNextEl = nativeElement.querySelector('#findNext') as HTMLAnchorElement;
+    const focusSpy = spyOn(findNextEl, 'focus');
+    tick(1000);
+    expect(focusSpy).not.toHaveBeenCalled();
 
     flush(); // safety
   }));
 
+  it('moves focus from Close Search to the selected PDF result on Tab', () => {
+    const viewer = document.createElement('div');
+    viewer.id = 'viewerContainer';
+    const textLayer = document.createElement('div');
+    textLayer.className = 'textLayer';
+    const selectedResult = document.createElement('span');
+    selectedResult.className = 'highlight selected';
+    selectedResult.textContent = 'searchTerm';
+    textLayer.appendChild(selectedResult);
+    viewer.appendChild(textLayer);
+    document.body.appendChild(viewer);
+
+    try {
+      const event = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+      component.onCloseButtonKeyDown(event);
+
+      expect(event.defaultPrevented).toBeTrue();
+      expect(document.activeElement).toBe(selectedResult);
+      expect(selectedResult.tabIndex).toBe(-1);
+    } finally {
+      viewer.remove();
+    }
+  });
+
   it('should set search result count with no results found', () => {
     component.toolbarEvents.searchResultsCountSubject.next({ current: null, total: null, isPrevious: false });
+    fixture.detectChanges();
     expect(component.resultCount).toBeFalsy();
     expect(component.resultsText).toEqual('No results found');
+    expect(nativeElement.querySelector('#findResultsCount').textContent.trim()).toBe('No results found');
   });
 
   it('should toggle searchbar visible', () => {

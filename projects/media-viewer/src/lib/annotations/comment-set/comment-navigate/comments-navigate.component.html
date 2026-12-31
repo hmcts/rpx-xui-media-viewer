@@ -4,12 +4,12 @@
   </span>
   <a [routerLink]="[]"
      class="comment-search__item"
-     title="Previous comment"
+     [attr.title]="'Previous comment' | rpxTranslate"
      [attr.aria-label]="'Previous comment' | rpxTranslate"
-     (click)="prevItem()">Prev</a>
+     (click)="prevItem()">{{ "Previous comment" | rpxTranslate }}</a>
   <a [routerLink]="[]"
      class="comment-search__item"
-     title="Next comment'"
+     [attr.title]="'Next comment' | rpxTranslate"
      [attr.aria-label]="'Next comment' | rpxTranslate"
-     (click)="nextItem()">Next</a>
+     (click)="nextItem()">{{ "Next comment" | rpxTranslate }}</a>
 </p>

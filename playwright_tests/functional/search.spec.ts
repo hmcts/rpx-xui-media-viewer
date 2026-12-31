@@ -7,8 +7,16 @@ test.describe('Search', () => {
     await expect(mediaViewer.loadState.pdfPage(1)).toBeVisible();
     await expect(mediaViewer.loadState.pdfPage(1)).toHaveAttribute('data-loaded', 'true');
 
+    await mediaViewer.search.open();
+    await expect(mediaViewer.search.input).toBeVisible();
+    await expect(mediaViewer.search.results).toBeAttached();
+    await expect(mediaViewer.search.results).toHaveText('');
+    const liveRegion = await mediaViewer.search.results.elementHandle();
+
     await mediaViewer.search.searchFor('Based');
     await expect(mediaViewer.search.results).toHaveText('Found 1 of 24');
+    expect(liveRegion).not.toBeNull();
+    expect(await liveRegion!.evaluate(element => element.isConnected)).toBe(true);
   });
 
   test('navigates search results and reports an empty search', { tag: ['@e2e-functional', '@feature-search'] }, async ({ mediaViewer }) => {
@@ -39,9 +47,54 @@ test.describe('Search', () => {
     await mediaViewer.search.submitSearch();
     await expect(mediaViewer.search.results).toHaveText('Found 1 of 24');
 
+    await mediaViewer.search.nextResultButton.focus();
     await expect(mediaViewer.search.nextResultButton).toBeFocused();
     await mediaViewer.search.pressEnterOnFocusedResult();
     await expect(mediaViewer.search.results).toHaveText('Found 2 of 24');
+  });
+
+  test('tabs through search controls to the current PDF result without resetting its page', { tag: ['@e2e-functional', '@feature-search'] }, async ({ page, mediaViewer }) => {
+    await mediaViewer.openDocument(mediaAssets.pdf);
+    await mediaViewer.search.open();
+    await mediaViewer.search.input.fill('Based');
+    await mediaViewer.search.submitSearch();
+    await expect(mediaViewer.search.results).toHaveText('Found 1 of 24');
+
+    const searchPanel = page.locator('mv-search-bar .document-searchbar');
+    const selectedResult = page.locator('#viewerContainer .textLayer .highlight.selected').first();
+    await expect(selectedResult).toBeVisible();
+    const selectedPageNumber = () => selectedResult.evaluate((element) =>
+      Number(element.closest('.page')?.getAttribute('data-page-number'))
+    );
+
+    for (let resultIndex = 0; resultIndex < 24 && (await selectedPageNumber()) <= 1; resultIndex += 1) {
+      await mediaViewer.search.nextResult();
+    }
+    const pageBeforeLeavingSearch = await selectedPageNumber();
+    expect(pageBeforeLeavingSearch).toBeGreaterThan(1);
+
+    await mediaViewer.search.input.focus();
+    await page.keyboard.press('Tab');
+    await expect(mediaViewer.search.submitButton).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(mediaViewer.search.previousResultButton).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(mediaViewer.search.nextResultButton).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(mediaViewer.search.advancedOptionsButton).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(mediaViewer.search.closeButton).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(selectedResult).toBeFocused();
+    await expect.poll(selectedPageNumber).toBe(pageBeforeLeavingSearch);
+
+    const searchPanelBox = await searchPanel.boundingBox();
+    const selectedResultBox = await selectedResult.boundingBox();
+    if (!searchPanelBox || !selectedResultBox) {
+      throw new Error('Expected the search panel and selected PDF result to have visible bounds');
+    }
+
+    expect(selectedResultBox.y).toBeGreaterThanOrEqual(searchPanelBox.y + searchPanelBox.height);
   });
 
   test('recovers from empty search results to a positive match', { tag: ['@e2e-functional', '@feature-search'] }, async ({ mediaViewer }) => {
@@ -61,6 +114,8 @@ test.describe('Search', () => {
     const allCaseMatches = Number((await mediaViewer.search.results.textContent())?.match(/of (\d+)/)?.[1]);
 
     expect(allCaseMatches).toBeGreaterThan(0);
+    await expect(mediaViewer.search.advancedOptionsButton).toHaveText('Advanced');
+    await expect(mediaViewer.search.advancedOptionsButton).toHaveAccessibleName('Advanced');
     await mediaViewer.search.openAdvancedOptions();
     await expect(mediaViewer.search.matchCaseCheckbox).toBeVisible();
     await mediaViewer.search.matchCaseCheckbox.check();
