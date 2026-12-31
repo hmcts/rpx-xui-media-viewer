@@ -261,13 +261,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"socket.io-parser@npm:4.2.7":
-  version: 4.2.7
-  resolution: "socket.io-parser@npm:4.2.7"
+"socket.io-parser@npm:4.2.8":
+  version: 4.2.8
+  resolution: "socket.io-parser@npm:4.2.8"
   dependencies:
     "@socket.io/component-emitter": "npm:~3.1.0"
     debug: "npm:~4.4.1"
-  checksum: 8/d4b8ce6f3e437d0ea313bffe5343c136ec83bc0070dc15521753a84bb036cc66d290ba58e45e01232f44ee8fd964d1156a50a3e1a22c37e91c6e52eb16412025
+  checksum: 10/09032af556f3ef7d691ab1802a296db45b8233fcbfb650c7c6360e7fd50637a30ef40eb724320f4da700b08516cee8a2c633a321f722cec4aabe1908404c8c70
   languageName: node
   linkType: hard
 
