@@ -5,7 +5,7 @@
     "entryFile": "src/public_api.ts"
   },
   "allowedNonPeerDependencies": [
-    "@swimlane/ngx-datatable",
+    "@siemens/ngx-datatable",
     "moment-timezone",
     "pdfjs-dist",
     "socket.io-client",
